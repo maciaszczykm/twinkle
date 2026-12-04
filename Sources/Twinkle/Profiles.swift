@@ -108,6 +108,15 @@ func profile(
     dataDir: dataDir ?? "\(app.dataBase(in: home))-\(name.capitalized)")
 }
 
+/// Makes a new profile's folders, for their owner alone: they will hold a sign-in and history, and
+/// other users of the Mac can look into the home folder. One that is already there is left as it is.
+func createFolders(of profile: Profile) throws {
+  for directory in [profile.configDir, profile.dataDir] {
+    try FileManager.default.createDirectory(
+      atPath: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+  }
+}
+
 /// What a command needs in its environment to use `profile`; nothing for the default.
 func environment(for profile: Profile, of app: TargetApp) -> [String: String] {
   guard !profile.isDefault else { return [:] }

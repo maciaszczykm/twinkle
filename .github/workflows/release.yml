@@ -8,8 +8,7 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
   HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -21,6 +20,8 @@ jobs:
     name: Build and publish
     runs-on: macos-latest
     timeout-minutes: 30
+    permissions:
+      contents: write # publishes the release
     steps:
       # Stop before anything is published if the cask could not be updated at the end.
       - name: Check for the tap's token
@@ -29,11 +30,13 @@ jobs:
         run: |
           [[ -n "$TAP_TOKEN" ]] || { echo "Set the TAP_TOKEN secret; see the top of this file"; exit 1; }
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Select the newest Xcode
         run: |
-          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          xcode=$(printf '%s\n' /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           swift --version
 
@@ -73,12 +76,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Twinkle $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
 
+      # The tap is public, so reading it needs no token; only the push at the end gets it.
       - name: Fetch the tap
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: maciaszczykm/homebrew-tap
-          token: ${{ secrets.TAP_TOKEN }}
           path: tap
+          persist-credentials: false
 
       - name: Point the cask at it
         working-directory: tap
@@ -102,4 +106,6 @@ jobs:
 
       - name: Push the cask
         working-directory: tap
-        run: git push origin main
+        env:
+          GH_TOKEN: ${{ secrets.TAP_TOKEN }}
+        run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin main

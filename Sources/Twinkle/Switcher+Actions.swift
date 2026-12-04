@@ -68,10 +68,7 @@ extension Switcher {
     let created = draft.missing
     do {
       for app in created {
-        let new = profile(named: draft.name, of: app)
-        for directory in [new.configDir, new.dataDir] {
-          try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
-        }
+        try createFolders(of: profile(named: draft.name, of: app))
       }
     } catch {
       self.draft?.failure = error.localizedDescription

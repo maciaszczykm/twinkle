@@ -54,7 +54,9 @@ Each profile is its own copy of the app's folders, so sign-ins, history and sett
 apart. The default profile is the app as installed.
 
 `twinkle work claude` runs Claude Code as the Work profile. If an app has no profile of that
-name, its own command is refused instead of running as the default account.
+name, its own command is refused instead of running as the default account. Only the command you
+type is looked at: a shell or script that starts `claude` is not checked, and variables you have
+already set, such as an API key, still apply.
 
 ## Requirements
 
@@ -89,6 +91,7 @@ one.
 | `just stop` | Quit it and go back to the installed copy |
 | `just test` | Run the tests |
 | `just format` | Put the Swift code in the project's style; `just lint` only checks it |
+| `just security` | Check for security mistakes; see [SECURITY.md](SECURITY.md) |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
 | `just screenshot` | Redo `assets/screenshot.png`, the panel's picture, with made-up accounts |
 | `just demo` | Redo the animation above, with made-up accounts |
@@ -158,4 +161,4 @@ setting off or get their permission first:
 
 ## License
 
-[MIT](LICENSE). The license covers Twinkle itself, not the names or logos of Claude and Codex.
+[MIT](LICENSE). Twinkle comes with no warranty; you use it at your own risk. The license covers Twinkle itself, not the names or logos of Claude and Codex.

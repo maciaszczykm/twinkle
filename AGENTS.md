@@ -25,13 +25,19 @@ it does and where its data comes from.
   - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion. What the
     arguments mean is worked out apart from acting on it, so that it can be tested.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
-- `scripts/`: the drawing scripts: `icon.swift` draws the app icon (`swift scripts/icon.swift`),
+- `scripts/`: the security check and the drawing scripts: `icon.swift` draws the app icon (`swift scripts/icon.swift`),
   `social.swift` the social preview (`just social`), `demo.swift` joins the README's animation
   (`just demo`).
+- `scripts/security.sh`: the security check (`just security`): no networking, access or refresh
+  tokens or packages, no committed secrets, and gitleaks, actionlint and zizmor where installed.
+- `SECURITY.md`: how to report a problem, and the ways Twinkle could be attacked. Keep it true
+  when a change adds or removes one.
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
   builds the app, and checks that every version has release notes.
+- `.github/workflows/security.yml`: on pull requests, on `main` and weekly, runs the security
+  check with every scanner.
 - `.github/workflows/release.yml`: on a version tag, publishes the release; see Releasing.
 - `CHANGELOG.md`: what changed in each version; see Releasing.
 - `build.sh`: `./build.sh <folder> [--universal]` runs `swift build`, wraps the binary into

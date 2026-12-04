@@ -45,6 +45,10 @@ format:
 lint:
     swift format lint --strict --recursive Sources Tests Package.swift scripts
 
+# Check for security mistakes, with whichever scanners are installed; --strict wants them all
+security *args:
+    scripts/security.sh {{ args }}
+
 # Print the accounts as the app reads them, without email addresses
 list: build
     "{{ bin }}" --list
