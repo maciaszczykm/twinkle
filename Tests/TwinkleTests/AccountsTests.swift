@@ -132,6 +132,14 @@ import Testing
     return scratch.path
   }
 
+  @Test func codexIsToldTheVersionAsking() throws {
+    let first = try #require(codexRequests(version: "9.8.7").first)
+    let request = try #require(JSONSerialization.jsonObject(with: Data(first.utf8)) as? [String: Any])
+    let client = (request["params"] as? [String: Any])?["clientInfo"] as? [String: Any]
+    #expect(client?["name"] as? String == "twinkle")
+    #expect(client?["version"] as? String == "9.8.7")
+  }
+
   @Test func fetchCodexUsageSurvivesACodexThatExitsAtOnce() {
     let scratch = Scratch()
     // Writing to a process that has already gone must fail quietly, not end this one with SIGPIPE.

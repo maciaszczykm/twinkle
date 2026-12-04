@@ -5,6 +5,9 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- The settings show Twinkle's version, and that it is not affiliated with Anthropic or OpenAI.
+- Codex is told Twinkle's real version when asked for limits.
+
 ## 1.3.0 — 2026-12-04
 
 - Claude accounts show when their 5-hour and weekly limits reset, with the pace tick and line on

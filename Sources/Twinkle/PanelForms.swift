@@ -155,6 +155,11 @@ struct SettingsView: View {
         .padding(2).background(Palette.lit, in: RoundedRectangle(cornerRadius: 8))
       }
       .padding(.vertical, 5)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(["Twinkle", appVersion()].compactMap { $0 }.joined(separator: " "))
+        Text(tr("Not affiliated with Anthropic or OpenAI"))
+      }
+      .font(.system(size: 11)).foregroundStyle(Palette.muted).padding(.top, 6)
     }
     .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 2)
   }

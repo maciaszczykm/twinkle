@@ -45,6 +45,7 @@ let polishText: [String: String] = [
   "Show app logos": "Pokazuj logo aplikacji",
   "In this panel, in place of the apps' names": "W tym panelu, zamiast nazw aplikacji",
   "Open at login": "Otwieraj po zalogowaniu",
+  "Not affiliated with Anthropic or OpenAI": "Niezwiązany z Anthropic ani OpenAI",
   "Claude and Codex are not installed.": "Claude i Codex nie są zainstalowane.",
   "Accounts": "Konta",
   "Switch to": "Przełącz na",

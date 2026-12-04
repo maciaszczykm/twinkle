@@ -299,6 +299,15 @@ func codexBinary() -> String? {
   apps.first { $0.kind == .codex }.flatMap(commandLineTool(of:))
 }
 
+/// What Twinkle tells `codex app-server`: who is asking, and for what.
+func codexRequests(version: String) -> [String] {
+  [
+    #"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"twinkle","title":"Twinkle","version":"\#(version)"}}}"#,
+    #"{"method":"initialized"}"#,
+    #"{"id":2,"method":"account/rateLimits/read"}"#,
+  ]
+}
+
 /// Starts `codex app-server` for one profile, asks for its rate limits and stops it again.
 func fetchCodexUsage(home: String, binary: String? = codexBinary()) -> [UsageWindow]? {
   guard let binary, FileManager.default.fileExists(atPath: "\(home)/auth.json") else { return nil }
@@ -328,11 +337,7 @@ func fetchCodexUsage(home: String, binary: String? = codexBinary()) -> [UsageWin
   }
   DispatchQueue.global().asyncAfter(deadline: .now() + 15) { if process.isRunning { process.terminate() } }
 
-  let requests = [
-    #"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"twinkle","title":"Twinkle","version":"1.0"}}}"#,
-    #"{"method":"initialized"}"#,
-    #"{"id":2,"method":"account/rateLimits/read"}"#,
-  ]
+  let requests = codexRequests(version: appVersion() ?? "unknown")
   guard (try? input.fileHandleForWriting.write(contentsOf: Data((requests.joined(separator: "\n") + "\n").utf8))) != nil
   else { return nil }
 

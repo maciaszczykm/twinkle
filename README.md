@@ -48,7 +48,7 @@ rely on that, [build it yourself](#build-from-source).
 - Keeps your favourite accounts at the top of the list.
 - Runs terminal commands as a profile: `twinkle work claude`.
 - Speaks English and Polish. It follows your Mac's language unless you pick one in its settings
-  (the gear button).
+  (the gear button), which also show its version.
 
 Each profile is its own copy of the app's folders, so sign-ins, history and settings stay
 apart. The default profile is the app as installed.
@@ -118,9 +118,9 @@ For completion, add this to `.zshrc` after `compinit`:
 
 ## Where the data comes from
 
-Twinkle reads account details from files the apps keep on your Mac. It sends nothing anywhere
-and never signs in as you: the only thing it takes from a sign-in file is the email and plan
-written in it.
+Twinkle reads account details from files the apps keep on your Mac. It makes no network requests
+of its own, and the only thing it takes from a sign-in file is the email and plan written in it.
+For Codex limits it starts your own `codex`, which contacts OpenAI with that profile's sign-in.
 
 - **Claude:** email and plan from Claude's account file, usage from two readings: the desktop
   app's last saved one, which only changes while the app is running, and the one Claude Code
