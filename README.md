@@ -33,11 +33,7 @@ apart. The default profile is the app as installed.
 With [Homebrew](https://brew.sh):
 
 ```bash
-brew tap maciaszczykm/twinkle https://github.com/maciaszczykm/twinkle
-```
-
-```bash
-brew install --cask maciaszczykm/twinkle/twinkle
+brew install --cask maciaszczykm/tap/twinkle
 ```
 
 This puts Twinkle in your Applications folder, built for Apple silicon and Intel, and adds the

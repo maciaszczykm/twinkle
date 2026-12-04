@@ -50,6 +50,3 @@ jobs:
           app=.build/app/Twinkle.app
           codesign --verify "$app"
           "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
-
-      - name: Check the cask's style
-        run: brew style Casks/twinkle.rb

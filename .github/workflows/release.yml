@@ -1,7 +1,9 @@
 name: Release
 
 # A pushed version tag (`just release` makes one) becomes a GitHub release with the app built
-# for Apple silicon and Intel, and the Homebrew cask on main is pointed at that download.
+# for Apple silicon and Intel, and the Homebrew cask in maciaszczykm/homebrew-tap is pointed at
+# that download. Pushing there needs the TAP_TOKEN secret: a fine-grained access token with
+# write access to that repository's contents and nothing else.
 on:
   push:
     tags: ["v*"]
@@ -20,6 +22,13 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
+      # Stop before anything is published if the cask could not be updated at the end.
+      - name: Check for the tap's token
+        env:
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+        run: |
+          [[ -n "$TAP_TOKEN" ]] || { echo "Set the TAP_TOKEN secret; see the top of this file"; exit 1; }
+
       - uses: actions/checkout@v5
 
       - name: Select the newest Xcode
@@ -67,21 +76,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Twinkle $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
 
+      - name: Fetch the tap
+        uses: actions/checkout@v5
+        with:
+          repository: maciaszczykm/homebrew-tap
+          token: ${{ secrets.TAP_TOKEN }}
+          path: tap
+
       - name: Point the cask at it
+        working-directory: tap
         run: |
-          git fetch origin main
-          git checkout -B main origin/main
           sed -i '' -E -e "s|^  version \".*\"|  version \"$VERSION\"|" -e "s|^  sha256 \".*\"|  sha256 \"$SHA\"|" Casks/twinkle.rb
           brew style Casks/twinkle.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Point the cask at $VERSION"
+          git commit -am "Point the Twinkle cask at $VERSION"
 
       # Install it the way a user would, from the commit about to be pushed, before pushing it.
       - name: Install the cask
         run: |
-          brew tap maciaszczykm/twinkle "$GITHUB_WORKSPACE"
-          brew install --cask maciaszczykm/twinkle/twinkle
+          brew tap maciaszczykm/tap "$GITHUB_WORKSPACE/tap"
+          brew install --cask maciaszczykm/tap/twinkle
           app=/Applications/Twinkle.app
           [[ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")" == "$VERSION" ]]
           codesign --verify --deep --strict "$app"
@@ -89,4 +104,5 @@ jobs:
           twinkle shell-init | grep -q _twinkle
 
       - name: Push the cask
+        working-directory: tap
         run: git push origin main

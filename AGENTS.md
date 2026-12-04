@@ -28,7 +28,6 @@ it does and where its data comes from.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
   builds the app.
 - `.github/workflows/release.yml`: on a version tag, publishes the release; see Releasing.
-- `Casks/twinkle.rb`: the Homebrew cask; see Releasing.
 - `CHANGELOG.md`: what changed in each version; see Releasing.
 - `build.sh`: `./build.sh <folder> [--universal]` runs `swift build`, wraps the binary into
   `Twinkle.app` in that folder and signs it ad hoc; `--universal` builds for Intel as well.
@@ -66,9 +65,9 @@ The panel and menu bar have no tests. Check their look from snapshots, and look 
 
 ## Releasing
 
-Twinkle is installed with Homebrew from this repository, which doubles as its tap:
-`Casks/twinkle.rb` downloads a release's zip, puts `Twinkle.app` in `/Applications` and links
-the `twinkle` command. The app is signed ad hoc and not notarized, so the cask takes the
+Twinkle is installed with Homebrew from the tap `maciaszczykm/tap`, the repository
+`maciaszczykm/homebrew-tap`. Its `Casks/twinkle.rb` downloads a release's zip, puts
+`Twinkle.app` in `/Applications` and links the `twinkle` command. The app is signed ad hoc and not notarized, so the cask takes the
 quarantine mark off it; keep that step, or macOS will refuse to open the app.
 
 Every change a user would notice gets a line under Unreleased in `CHANGELOG.md`, in the same
@@ -78,9 +77,10 @@ change. Those lines become the release's notes.
 sets the version in `Info.plist`, dates the Unreleased section of the changelog, commits, tags
 `v<version>` and pushes both. The Release workflow takes over from the tag: it builds the app
 for Apple silicon and Intel, publishes the GitHub release with the zip and the notes, sets the
-cask's `version` and `sha256`, installs that cask to check it, and pushes it to `main`. So
-`main` moves by one commit after a release: pull before the next change. Do not edit the cask's
-`version` or `sha256` by hand. Release only when asked to.
+cask's `version` and `sha256` in the tap, installs that cask to check it, and pushes it there.
+The push uses the `TAP_TOKEN` secret, a token that can write to the tap and nothing else; the
+workflow stops before publishing anything if it is missing. Do not edit the cask's `version` or
+`sha256` by hand; other changes to the cask are made in the tap. Release only when asked to.
 
 ## Keep the README and screenshot current
 
