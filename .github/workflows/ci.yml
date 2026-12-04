@@ -18,8 +18,10 @@ env:
   HOMEBREW_NO_ENV_HINTS: "1"
 
 jobs:
-  check:
-    name: Lint, test and build
+  # The tests and the build run side by side: the tests compile for debugging and the build for
+  # release, so neither would reuse the other's work.
+  test:
+    name: Lint and test
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -42,8 +44,23 @@ jobs:
       - name: Run the tests
         run: just test
 
+  build:
+    name: Build
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # The same Xcode as the tests use.
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          swift --version
+
+      # What `just build` runs, without installing just for it.
       - name: Build the app
-        run: just build
+        run: ./build.sh .build/app
 
       - name: Check the built app
         run: |
