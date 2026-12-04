@@ -58,4 +58,28 @@ import Testing
     let reset = UsageWindow(minutes: 300, percent: 10, resetsAt: nil)
     inLanguage(polish: true) { #expect(reset.caption == "Odnowiony") }
   }
+
+  @Test func theFrontCardsUsageIsWordedInTheLanguage() {
+    let now = Date()
+    let fiveHours = UsageWindow(minutes: 300, percent: 18, resetsAt: now.addingTimeInterval(3 * 3600 + 60))
+    let week = UsageWindow(minutes: 10080, percent: 61, resetsAt: now.addingTimeInterval(4 * 86400 + 60))
+    inLanguage(polish: false) {
+      #expect(fiveHours.title == "5 hours")
+      #expect(week.title == "Week")
+      #expect(fiveHours.resetNote(at: now) == "resets in 3h")
+      #expect(fiveHours.paceNote(at: now) == "Under pace: 40% of the window has passed")
+      #expect(week.paceNote(at: now) == "Ahead of pace: 43% of the week has passed")
+    }
+    inLanguage(polish: true) {
+      #expect(fiveHours.title == "5 godz.")
+      #expect(week.title == "Tydzień")
+      #expect(fiveHours.resetNote(at: now) == "odnowienie za 3g")
+      #expect(fiveHours.paceNote(at: now) == "Poniżej tempa: minęło 40% okna")
+      #expect(week.paceNote(at: now) == "Powyżej tempa: minęło 43% tygodnia")
+    }
+    // Claude's saved reading has no reset times, so nothing is said about them.
+    let saved = UsageWindow(label: "Week", percent: 27)
+    #expect(saved.resetNote(at: now) == nil)
+    #expect(saved.paceNote(at: now) == nil)
+  }
 }

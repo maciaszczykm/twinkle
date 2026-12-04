@@ -6,6 +6,7 @@ struct UsageWindow {
   let label: String
   let percent: Double
   let resetsAt: Date?  // nil when unknown
+  let length: TimeInterval?  // how long the window lasts, when known
   private let hasReset: Bool
 
   /// For the tooltip: when the window resets, or that it has. Nil when unknown.
@@ -17,6 +18,7 @@ struct UsageWindow {
   /// A Codex rate limit window. One that has reset since it was read is empty again.
   init(minutes: Int, percent: Double, resetsAt: Date?) {
     label = minutes == 300 ? "5h" : minutes == 10080 ? "Week" : "\(minutes / 60)h"
+    length = minutes > 0 ? TimeInterval(minutes * 60) : nil
     if let resetsAt, resetsAt > Date() {
       self.percent = percent
       self.resetsAt = resetsAt
@@ -32,7 +34,55 @@ struct UsageWindow {
     self.label = label
     self.percent = percent
     resetsAt = nil
+    length = nil
     hasReset = false
+  }
+
+  var isWeek: Bool { label == "Week" }
+
+  /// How much of the window has passed, from 0 to 1. Nil without a reset time or a length.
+  func passed(at now: Date = Date()) -> Double? {
+    guard let resetsAt, let length else { return nil }
+    return min(max(1 - resetsAt.timeIntervalSince(now) / length, 0), 1)
+  }
+
+  /// Whether more is used than time has passed: at this rate the limit is reached before the reset.
+  func aheadOfPace(at now: Date = Date()) -> Bool? {
+    passed(at: now).map { percent > $0 * 100 }
+  }
+
+  /// Time until the window resets, in its largest whole unit, one letter per unit; in Polish an
+  /// hour is "g", for godzina. Nil when the reset time is not known.
+  func timeLeft(at now: Date = Date()) -> String? {
+    guard let resetsAt else { return nil }
+    let minutes = max(Int(resetsAt.timeIntervalSince(now) / 60), 1)
+    let hours = minutes / 60
+    let days = hours / 24
+    return minutes < 60 ? "\(minutes)m" : hours < 24 ? "\(hours)\(polish ? "g" : "h")" : "\(days)d"
+  }
+
+  /// The window's name written out, for the card of the account in front.
+  var title: String {
+    if isWeek { return tr("Week") }
+    guard label.hasSuffix("h") else { return label }
+    let hours = String(label.dropLast())
+    return polish ? "\(hours) godz." : hours == "1" ? "1 hour" : "\(hours) hours"
+  }
+
+  /// When the window resets, for the card: "resets in 3h". Nil when not known.
+  func resetNote(at now: Date = Date()) -> String? {
+    if hasReset { return tr("reset") }
+    return timeLeft(at: now).map { (polish ? "odnowienie za " : "resets in ") + $0 }
+  }
+
+  /// Usage against time, for the card: under or ahead of pace, and how much of the window is gone.
+  func paceNote(at now: Date = Date()) -> String? {
+    guard let passed = passed(at: now), let ahead = aheadOfPace(at: now) else { return nil }
+    let percent = Int((passed * 100).rounded())
+    if polish {
+      return "\(ahead ? "Powyżej" : "Poniżej") tempa: minęło \(percent)% \(isWeek ? "tygodnia" : "okna")"
+    }
+    return "\(ahead ? "Ahead of" : "Under") pace: \(percent)% of the \(isWeek ? "week" : "window") has passed"
   }
 }
 

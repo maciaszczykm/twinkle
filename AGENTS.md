@@ -50,9 +50,10 @@ the installed release, so do not check a change with it.
 - `just test` runs the tests. Run them after any change to what they cover, and add one for new
   logic that reads files, checks names or picks wording.
 - `just snapshot <file.png> [--demo] [--logos] [--sample] [--dark] [--lang pl|en] [--draft [name]]
-  [--settings] [--delete] [--hover <n>]` renders the panel: `--draft` shows the new profile form
+  [--settings] [--delete] [--hover <n>] [--front <n>]` renders the panel: `--draft` shows the new profile form
   with that name typed, `--settings` the settings, `--delete` the delete confirmation, `--hover`
-  the nth row's buttons, `--dark` a dark backdrop in place of the grey one.
+  the nth account's buttons, `--front` the nth account as the one in front, on the card (0 for
+  none; `--sample` picks one itself), `--dark` a dark backdrop in place of the grey one.
 - `just snapshot-label <file.png>` renders the menu bar item and its animation frames.
 - `just list` prints the accounts as read.
 
