@@ -21,7 +21,7 @@ func runDebugCommands() {
 
   if CommandLine.arguments.contains("--list") {
     for row in loadSections().flatMap(\.rows) {
-      let usage = row.account.usage.map { "\($0.label) \(Int($0.percent))%" }.joined(separator: ", ")
+      let usage = row.account.usage.map { "\($0.id) \(Int($0.percent))%" }.joined(separator: ", ")
       print(
         "\(row.id): \(row.running ? "running" : "not running")",
         "email \(row.account.email == nil ? "missing" : "found")",
@@ -80,10 +80,16 @@ func runDebugCommands() {
               switch row.app.kind {
               case .claude:
                 account.plan = personal ? "Pro" : "Team"
+                let fiveHourReset = Date().addingTimeInterval(2.5 * hour)
+                let weekReset = Date().addingTimeInterval(5.5 * 24 * hour)
                 account.usage = [
-                  UsageWindow(label: "5h", percent: personal ? 42 : 8),
-                  UsageWindow(label: "Week", percent: personal ? 27 : 23),
+                  UsageWindow(label: "5h", percent: personal ? 42 : 8, resetsAt: fiveHourReset, length: 5 * hour),
+                  UsageWindow(label: "Week", percent: personal ? 27 : 23, resetsAt: weekReset, length: 7 * 24 * hour),
                 ]
+                if personal {
+                  account.usage.append(
+                    UsageWindow(label: "Week", percent: 51, resetsAt: weekReset, length: 7 * 24 * hour, model: "Fable"))
+                }
               case .codex:
                 account.plan = personal ? "Plus" : "Business"
                 account.usage = [
@@ -103,7 +109,7 @@ func runDebugCommands() {
         }
       }
       // --front <n> shows the nth account as the one in front, counted from 1 as listed without
-      // one; 0 shows none. Without it, --sample puts Codex's default profile there, or else the
+      // one; 0 shows none. Without it, --sample puts Claude's default profile there, or else the
       // first running account.
       var snapshotFront: String?
       let plain = listed(sections).map(\.row)
@@ -115,7 +121,7 @@ func runDebugCommands() {
         }
       } else if sample {
         snapshotFront =
-          (plain.first { $0.app.kind == .codex && $0.profile.isDefault } ?? plain.first(where: \.running))?.id
+          (plain.first { $0.app.kind == .claude && $0.profile.isDefault } ?? plain.first(where: \.running))?.id
       }
       if CommandLine.arguments.contains("--delete") {
         snapshotRemoval = listed(sections).map(\.row).last { !$0.profile.isDefault }.map(Removal.init)
