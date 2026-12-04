@@ -79,6 +79,7 @@ one.
 | `just format` | Put the Swift code in the project's style; `just lint` only checks it |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
 | `just screenshot` | Redo the screenshot above, with made-up accounts |
+| `just notes [version]` | Print a version's release notes from `CHANGELOG.md`; `just check-notes` checks every version has some |
 | `just release <version>` | Tag a version; GitHub then builds the download and updates the cask |
 
 `icon.swift` redraws the app icon (`swift icon.swift`).

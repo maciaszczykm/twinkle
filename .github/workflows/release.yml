@@ -44,6 +44,13 @@ jobs:
           [[ "$version" == "$built" ]] || { echo "Tag $GITHUB_REF_NAME, but Info.plist says $built"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      # The notes are this version's section of the changelog. Without them there is no release,
+      # so find that out before the build.
+      - name: Write the notes
+        run: |
+          ./notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
       - name: Build the app
         run: |
           ./build.sh "$RUNNER_TEMP/out" --universal
@@ -60,16 +67,6 @@ jobs:
           ditto -c -k --keepParent "$RUNNER_TEMP/out/Twinkle.app" "$zip"
           echo "ZIP=$zip" >> "$GITHUB_ENV"
           echo "SHA=$(shasum -a 256 "$zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
-
-      # The notes are this version's section of the changelog.
-      - name: Write the notes
-        run: |
-          awk -v v="$VERSION" '
-            /^## / { on = ($2 == v) ; next }
-            on { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          [[ -n "$(tr -d '[:space:]' < "$RUNNER_TEMP/notes.md")" ]] || { echo "CHANGELOG.md has nothing for $VERSION"; exit 1; }
-          cat "$RUNNER_TEMP/notes.md"
 
       - name: Publish the release
         env:
