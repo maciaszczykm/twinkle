@@ -39,8 +39,15 @@ import Testing
 
   @Test func aReservedNameIsRefusedInTheLanguage() {
     let draft = ProfileDraft(name: "default", apps: [])
-    inLanguage(polish: false) { #expect(draft.problem == "Default is taken. Pick another name.") }
-    inLanguage(polish: true) { #expect(draft.problem == "Nazwa Default jest zajęta. Wybierz inną.") }
+    inLanguage(polish: false) { #expect(draft.problem == "Default is reserved. Pick another name.") }
+    inLanguage(polish: true) { #expect(draft.problem == "Nazwa Default jest zastrzeżona. Wybierz inną.") }
+    #expect(!draft.ready)
+  }
+
+  @Test func aTrailingHyphenIsRefusedInTheLanguage() {
+    let draft = ProfileDraft(name: "work-", apps: [])
+    inLanguage(polish: false) { #expect(draft.problem == "A name cannot end with a hyphen.") }
+    inLanguage(polish: true) { #expect(draft.problem == "Nazwa nie może kończyć się łącznikiem.") }
     #expect(!draft.ready)
   }
 

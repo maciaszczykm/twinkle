@@ -44,12 +44,23 @@ func flatIcon(forFile path: String) -> NSImage? {
   return image
 }
 
+/// Flattened icons by the path of the app they belong to: drawing one is slow, and the panel
+/// asks for them each time it opens. Main thread only.
+var flatIcons: [String: NSImage?] = [:]
+
+func cachedFlatIcon(forFile path: String) -> NSImage? {
+  if let cached = flatIcons[path] { return cached }
+  let icon = flatIcon(forFile: path)
+  flatIcons[path] = icon
+  return icon
+}
+
 func loadSections() -> [PanelSection] {
   apps.compactMap { app in
     let url = desktopApp(of: app)
     guard url != nil || commandLineTool(of: app) != nil else { return nil }
     return PanelSection(
-      id: app.name, icon: url.flatMap { flatIcon(forFile: $0.path) },
+      id: app.name, icon: url.flatMap { cachedFlatIcon(forFile: $0.path) },
       rows: profiles(of: app).map { profile in
         let account =
           switch app.kind {
@@ -111,9 +122,11 @@ struct ProfileDraft {
   var problem: String? {
     if let failure { return failure }
     if name.isEmpty { return nil }
-    if !isValidProfileName(name) {
-      return polish ? "Nazwa \(title) jest zajęta. Wybierz inną." : "\(title) is taken. Pick another name."
+    if isReservedProfileName(name) {
+      return polish ? "Nazwa \(title) jest zastrzeżona. Wybierz inną." : "\(title) is reserved. Pick another name."
     }
+    // A hyphen can be typed in the middle of a name, so it is only refused while it is the last character.
+    if name.hasSuffix("-") || !isValidProfileName(name) { return tr("A name cannot end with a hyphen.") }
     if chosen.isEmpty { return tr("Choose at least one app.") }
     if missing.isEmpty { return polish ? "Profil \(title) już istnieje." : "\(title) already exists." }
     return nil
