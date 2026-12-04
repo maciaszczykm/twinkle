@@ -26,7 +26,8 @@ it does and where its data comes from.
     arguments mean is worked out apart from acting on it, so that it can be tested.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `scripts/`: the drawing scripts: `icon.swift` draws the app icon (`swift scripts/icon.swift`),
-  `social.swift` the social preview (`just social`).
+  `social.swift` the social preview (`just social`), `demo.swift` joins the README's animation
+  (`just demo`).
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
@@ -41,7 +42,8 @@ it does and where its data comes from.
   release's notes, and fails if there is none; `./notes.sh --check` fails if any tagged version
   or published GitHub release has none. `just release`, the Release workflow and CI all use it.
 - `assets/AppIcon.icns`: the app icon.
-- `assets/screenshot.png`: the panel picture shown in `README.md`.
+- `assets/screenshot.png`: the panel's picture, used in the social preview and in pull requests.
+- `assets/demo.png`: the animation of the panel shown in `README.md`.
 - `assets/menubar.png`: the menu bar item's picture shown in `README.md`.
 - `assets/social.png`: the repository's social preview, the picture shown when a link to it is shared.
 
@@ -124,6 +126,8 @@ Do all of these as part of any change, not as a follow-up:
   logos: both companies ask that their logos be used only with permission. If a change adds
   something personal to the panel (a name, an organisation, a path), extend `--sample` to replace
   it too.
+- **demo.png:** regenerate it with `just demo` whenever `screenshot.png` would change, then look
+  at the result. It is an animated PNG of two sample panels.
 - **menubar.png:** regenerate it with `just menubar` whenever the menu bar item's look changes,
   then look at the result. The recipe renders with `--sample --lang en`: made-up profiles, in
   English, and app names, never logos.

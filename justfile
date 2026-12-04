@@ -57,9 +57,15 @@ snapshot file *args: build
 snapshot-label file *args: build
     "{{ bin }}" --snapshot-label "{{ file }}" {{ args }}
 
-# Redo the README's screenshot: made-up accounts, in English, without logos
+# Redo the panel's picture: made-up accounts, in English, without logos
 screenshot: build
     "{{ bin }}" --snapshot assets/screenshot.png --sample --lang en
+
+# Redo the README's animation of the panel: Claude's profile in front, then Codex's
+demo: build
+    "{{ bin }}" --snapshot .build/demo-claude.png --sample --lang en --front 1
+    "{{ bin }}" --snapshot .build/demo-codex.png --sample --lang en --front 3
+    swift scripts/demo.swift assets/demo.png .build/demo-claude.png .build/demo-codex.png
 
 # Redo the README's picture of the menu bar item: made-up profiles, in English
 menubar: build

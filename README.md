@@ -2,16 +2,35 @@
 
 [![CI](https://github.com/maciaszczykm/twinkle/actions/workflows/ci.yml/badge.svg)](https://github.com/maciaszczykm/twinkle/actions/workflows/ci.yml)
 
-A macOS menu bar app for people who use more than one account with the Claude and Codex
-desktop apps, such as a personal one and a work one.
+Keep work and personal apart in the Claude and Codex desktop apps. Twinkle is a macOS menu bar
+app that gives each its own profile, with its own sign-in, history and settings. Switch between
+them in a click and see each one's usage.
 
 <p align="center">
   <img src="assets/menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
 </p>
 
 <p align="center">
-  <img src="assets/screenshot.png" width="372" alt="The Twinkle panel: a Claude account in front as a card with its usage against time, including one model's own weekly limit, and three more accounts with their plans and usage">
+  <img src="assets/demo.png" width="372" alt="The Twinkle panel, alternating between a Claude profile and a Codex profile in front, each as a card with its usage against time, with the other profiles listed under it">
 </p>
+
+## Install
+
+On macOS 14 or later, with [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask maciaszczykm/tap/twinkle
+```
+
+This puts Twinkle in your Applications folder, built for Apple silicon and Intel, and adds the
+`twinkle` command. Open it like any other app; to have it start with your Mac, turn on **Open at
+login** in its settings (the gear button). `brew upgrade` brings new versions.
+
+Twinkle is not notarized by Apple, which a downloaded app normally has to be before macOS opens
+it. The cask takes the download's quarantine mark off so that it opens. If you would rather not
+rely on that, [build it yourself](#build-from-source).
+
+## Features
 
 - Lists every profile of both apps, with the account's email, plan and usage limits.
 - Shows which profiles are running. Clicking one brings it to the front, or starts it. A running
@@ -43,22 +62,6 @@ name, its own command is refused instead of running as the default account.
 - The Claude desktop app, the Codex desktop app, or their command line tools. An app that is
   not installed is left out.
 
-## Install
-
-With [Homebrew](https://brew.sh):
-
-```bash
-brew install --cask maciaszczykm/tap/twinkle
-```
-
-This puts Twinkle in your Applications folder, built for Apple silicon and Intel, and adds the
-`twinkle` command. Open it like any other app; to have it start with your Mac, turn on **Open at
-login** in its settings (the gear button). `brew upgrade` brings new versions.
-
-Twinkle is not notarized by Apple, which a downloaded app normally has to be before macOS opens
-it. The cask takes the download's quarantine mark off so that it opens. If you would rather not
-rely on that, build it yourself:
-
 ## Build from source
 
 With the Xcode Command Line Tools, build the app into a folder of your choice:
@@ -87,7 +90,8 @@ one.
 | `just test` | Run the tests |
 | `just format` | Put the Swift code in the project's style; `just lint` only checks it |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
-| `just screenshot` | Redo the screenshot above, with made-up accounts |
+| `just screenshot` | Redo `assets/screenshot.png`, the panel's picture, with made-up accounts |
+| `just demo` | Redo the animation above, with made-up accounts |
 | `just snapshot-label <file.png> [--sample]` | Render the menu bar item to a picture, to check its look |
 | `just menubar` | Redo the menu bar picture above, with made-up profiles |
 | `just social` | Redo `assets/social.png`, the picture GitHub shows for a shared link |
