@@ -1,5 +1,5 @@
-// Draws Twinkle's app icon and writes AppIcon.icns next to this file.
-// Usage: swift icon.swift [<preview.png>]
+// Draws Twinkle's app icon and writes assets/AppIcon.icns.
+// Usage: swift scripts/icon.swift [<preview.png>]
 // The icon is the menu bar's sparkle pair: a large sparkle and a small one, both green.
 
 import AppKit
@@ -61,7 +61,8 @@ func write(_ bitmap: NSBitmapImageRep, to url: URL) throws {
   try bitmap.representation(using: .png, properties: [:])!.write(to: url)
 }
 
-let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+  .appendingPathComponent("assets")
 let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("AppIcon.iconset")
 try? FileManager.default.removeItem(at: iconset)
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
@@ -72,7 +73,7 @@ for points in [16, 32, 128, 256, 512] {
 
 let iconutil = Process()
 iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-iconutil.arguments = ["-c", "icns", iconset.path, "-o", folder.appendingPathComponent("AppIcon.icns").path]
+iconutil.arguments = ["-c", "icns", iconset.path, "-o", assets.appendingPathComponent("AppIcon.icns").path]
 try iconutil.run()
 iconutil.waitUntilExit()
 

@@ -39,11 +39,11 @@ test *args:
 
 # Rewrite the Swift code in the project's style (.swift-format)
 format:
-    swift format --in-place --recursive Sources Tests Package.swift icon.swift
+    swift format --in-place --recursive Sources Tests Package.swift scripts
 
 # Check that the Swift code is in that style, changing nothing
 lint:
-    swift format lint --strict --recursive Sources Tests Package.swift icon.swift
+    swift format lint --strict --recursive Sources Tests Package.swift scripts
 
 # Print the accounts as the app reads them, without email addresses
 list: build
@@ -59,11 +59,15 @@ snapshot-label file *args: build
 
 # Redo the README's screenshot: made-up accounts, in English, without logos
 screenshot: build
-    "{{ bin }}" --snapshot screenshot.png --sample --lang en
+    "{{ bin }}" --snapshot assets/screenshot.png --sample --lang en
 
 # Redo the README's picture of the menu bar item: made-up profiles, in English
 menubar: build
-    "{{ bin }}" --snapshot-label menubar.png --sample --lang en
+    "{{ bin }}" --snapshot-label assets/menubar.png --sample --lang en
+
+# Redo the picture GitHub shows for a shared link, from the screenshot and the icon
+social:
+    swift scripts/social.swift
 
 # Print a version's release notes, its section of CHANGELOG.md; without one, what is unreleased
 notes version="Unreleased":

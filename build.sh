@@ -23,7 +23,7 @@ swift build $flags
 # offer both languages for the app.
 mkdir -p $app/Contents/MacOS $app/Contents/Resources/{en,pl}.lproj
 cp $src/Info.plist $app/Contents/Info.plist
-cp $src/AppIcon.icns $app/Contents/Resources/AppIcon.icns  # drawn by icon.swift
+cp $src/assets/AppIcon.icns $app/Contents/Resources/AppIcon.icns  # drawn by scripts/icon.swift
 cp "$(swift build $flags --show-bin-path)/Twinkle" $app/Contents/MacOS/Twinkle
 codesign --force --sign - $app
 
