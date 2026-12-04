@@ -7,6 +7,7 @@ let package = Package(
   name: "Twinkle",
   platforms: [.macOS(.v14)],
   targets: [
-    .executableTarget(name: "Twinkle")
+    .executableTarget(name: "Twinkle"),
+    .testTarget(name: "TwinkleTests", dependencies: ["Twinkle"]),
   ]
 )

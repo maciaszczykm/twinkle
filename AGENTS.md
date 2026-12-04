@@ -18,6 +18,7 @@ it does and where its data comes from.
   - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
+- `Tests/TwinkleTests/`: the tests; `test.sh` runs them.
 - `build.sh`: runs `swift build`, wraps the binary into `~/Applications/Twinkle.app`, signs it ad
   hoc and links the `twinkle` command. Command Line Tools are enough; there is no Xcode project,
   though Xcode can open the folder as a package.
@@ -35,7 +36,20 @@ After a build, restart the running app so it picks up the change:
 pkill -f "Twinkle.app/Contents/MacOS"; open ~/Applications/Twinkle.app
 ```
 
-There are no tests. Check the look from renders:
+Run the tests after any change to what they cover, and add one for new logic that reads files,
+checks names or picks wording:
+
+```bash
+./test.sh
+```
+
+They live in `Tests/TwinkleTests/` and use Swift Testing. They cover the parts with no screen:
+profile names and folders, reading accounts and usage from files, favourites order, the new
+profile form's typing rules, and the Polish text. Tests that depend on the interface's language
+belong in `LanguageTests`, which runs one test at a time because the language is one value for
+the whole process. Nothing in the tests reads the real profile folders.
+
+The panel and menu bar have no tests. Check their look from renders:
 
 - `twinkle --snapshot <file.png> [--demo] [--logos] [--sample] [--draft [name]] [--settings] [--delete] [--hover <n>]`
   renders the panel; `--draft` shows the new profile form, with that name typed, `--settings` the

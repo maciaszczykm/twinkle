@@ -1,0 +1,51 @@
+import Testing
+
+@testable import Twinkle
+
+@Suite struct PanelModelTests {
+  func row(_ id: String) -> Row {
+    let app = apps[0]
+    return Row(
+      id: id, app: app, profile: profile(named: "work", of: app), account: Account(), running: false,
+      hasDesktopApp: true)
+  }
+
+  @Test func favouritesAreListedFirstInTheirUsualOrder() {
+    let sections = [
+      PanelSection(id: "Claude", icon: nil, rows: [row("a"), row("b")]),
+      PanelSection(id: "Codex", icon: nil, rows: [row("c"), row("d")]),
+    ]
+    #expect(listed(sections, starred: []).map(\.row.id) == ["a", "b", "c", "d"])
+    #expect(listed(sections, starred: ["d", "b"]).map(\.row.id) == ["b", "d", "a", "c"])
+    // A favourite whose profile is gone changes nothing.
+    #expect(listed(sections, starred: ["gone"]).map(\.row.id) == ["a", "b", "c", "d"])
+  }
+
+  @Test(arguments: [(0.0, 0), (49.9, 0), (50.0, 1), (79.9, 1), (80.0, 2), (100.0, 2)])
+  func usageLevelTurnsAmberAtHalfAndRedAtFourFifths(percent: Double, level: Int) {
+    #expect(Palette.level(percent) == level)
+  }
+
+  @Test(arguments: [
+    ("client", "client"), ("My Client_2", "my-client-2"), ("9lives", "lives"), ("-x", "x"), ("zażółć", "za"),
+    ("a!b@c", "abc"), (String(repeating: "a", count: 40), String(repeating: "a", count: 32)),
+  ])
+  func draftKeepsOnlyWhatANameMayHold(typed: String, kept: String) {
+    var draft = ProfileDraft(name: "", apps: [])
+    draft.type(typed)
+    #expect(draft.name == kept)
+  }
+
+  @Test func typingClearsAnEarlierFailure() {
+    var draft = ProfileDraft(name: "a", apps: [], failure: "Disk full")
+    #expect(draft.problem == "Disk full")
+    draft.type("b")
+    #expect(draft.failure == nil)
+  }
+
+  @Test func anEmptyDraftIsNeitherWrongNorReady() {
+    let draft = ProfileDraft(name: "", apps: [])
+    #expect(draft.problem == nil)
+    #expect(!draft.ready)
+  }
+}

@@ -38,6 +38,12 @@ command into Homebrew's `bin` folder. `icon.swift` redraws the app icon (`swift 
 with `twinkle --snapshot screenshot.png --sample --lang en`, which swaps in made-up accounts and a profile
 called Work.
 
+To run the tests:
+
+```bash
+./test.sh
+```
+
 ## Command line
 
 ```
