@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-04
+
 - Twinkle now installs as a Homebrew cask, into the Applications folder, where it shows up like
   any other app. The download is built for Apple silicon and Intel. **Open at login** in its
   settings works for this copy; `brew services` is no longer needed.
