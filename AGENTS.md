@@ -25,8 +25,8 @@ it does and where its data comes from.
   - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion. What the
     arguments mean is worked out apart from acting on it, so that it can be tested.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
-- `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
-- `social.swift`: draws `social.png` (`just social`).
+- `scripts/`: the drawing scripts: `icon.swift` draws the app icon (`swift scripts/icon.swift`),
+  `social.swift` the social preview (`just social`).
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
@@ -40,9 +40,10 @@ it does and where its data comes from.
 - `notes.sh`: `./notes.sh <version>` prints that version's section of `CHANGELOG.md`, the
   release's notes, and fails if there is none; `./notes.sh --check` fails if any tagged version
   or published GitHub release has none. `just release`, the Release workflow and CI all use it.
-- `screenshot.png`: the panel picture shown in `README.md`.
-- `menubar.png`: the menu bar item's picture shown in `README.md`.
-- `social.png`: the repository's social preview, the picture shown when a link to it is shared.
+- `assets/AppIcon.icns`: the app icon.
+- `assets/screenshot.png`: the panel picture shown in `README.md`.
+- `assets/menubar.png`: the menu bar item's picture shown in `README.md`.
+- `assets/social.png`: the repository's social preview, the picture shown when a link to it is shared.
 
 ## Build and check
 
@@ -144,8 +145,9 @@ compare. Do not open one without it.
 
 - For the panel, `screenshot.png` as regenerated in the same change is that picture. Link it by
   commit, so that it keeps showing what the pull request did:
-  `https://raw.githubusercontent.com/maciaszczykm/twinkle/<commit>/screenshot.png`. The same
-  address with the commit the branch started from is the look before.
+  `https://raw.githubusercontent.com/maciaszczykm/twinkle/<commit>/assets/screenshot.png`. The same
+  address with the commit the branch started from is the look before (for commits from before the
+  pictures moved into `assets/`, without that folder).
 - For the menu bar item, `menubar.png` is that picture, linked by commit in the same way.
 - For what the two pictures do not show (a form, the settings, a row under the pointer, the menu
   bar item's animation), render it with `just snapshot` or `just snapshot-label`, always with

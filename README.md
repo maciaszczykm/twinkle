@@ -6,11 +6,11 @@ A macOS menu bar app for people who use more than one account with the Claude an
 desktop apps, such as a personal one and a work one.
 
 <p align="center">
-  <img src="menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
+  <img src="assets/menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
 </p>
 
 <p align="center">
-  <img src="screenshot.png" width="372" alt="The Twinkle panel: a Claude account in front as a card with its usage against time, including one model's own weekly limit, and three more accounts with their plans and usage">
+  <img src="assets/screenshot.png" width="372" alt="The Twinkle panel: a Claude account in front as a card with its usage against time, including one model's own weekly limit, and three more accounts with their plans and usage">
 </p>
 
 - Lists every profile of both apps, with the account's email, plan and usage limits.
@@ -90,11 +90,11 @@ one.
 | `just screenshot` | Redo the screenshot above, with made-up accounts |
 | `just snapshot-label <file.png> [--sample]` | Render the menu bar item to a picture, to check its look |
 | `just menubar` | Redo the menu bar picture above, with made-up profiles |
-| `just social` | Redo `social.png`, the picture GitHub shows for a shared link |
+| `just social` | Redo `assets/social.png`, the picture GitHub shows for a shared link |
 | `just notes [version]` | Print a version's release notes from `CHANGELOG.md`; `just check-notes` checks every version has some |
 | `just release <version>` | Tag a version; GitHub then builds the download and updates the cask |
 
-`icon.swift` redraws the app icon (`swift icon.swift`).
+`swift scripts/icon.swift` redraws the app icon.
 
 ## Command line
 

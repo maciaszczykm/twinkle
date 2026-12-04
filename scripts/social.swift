@@ -1,12 +1,13 @@
-// Draws the picture GitHub shows when the repository is shared, 1280×640, and writes social.png next
-// to this file. It is made from AppIcon.icns and screenshot.png, so redo that first if the panel changed.
-// Usage: swift social.swift
+// Draws the picture GitHub shows when the repository is shared, 1280×640, and writes assets/social.png.
+// It is made from the icon and the screenshot there, so redo that first if the panel changed.
+// Usage: swift scripts/social.swift
 
 import AppKit
 
-let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-let panel = NSImage(contentsOf: folder.appendingPathComponent("screenshot.png"))!
-let icon = NSImage(contentsOf: folder.appendingPathComponent("AppIcon.icns"))!
+let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+  .appendingPathComponent("assets")
+let panel = NSImage(contentsOf: assets.appendingPathComponent("screenshot.png"))!
+let icon = NSImage(contentsOf: assets.appendingPathComponent("AppIcon.icns"))!
 let bitmap = NSBitmapImageRep(
   bitmapDataPlanes: nil, pixelsWide: 1280, pixelsHigh: 640, bitsPerSample: 8, samplesPerPixel: 4,
   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -36,4 +37,4 @@ let height: CGFloat = 600
 let width = height * panel.size.width / panel.size.height
 panel.draw(in: NSRect(x: 1280 - width - 40, y: 20, width: width, height: height))
 NSGraphicsContext.current!.flushGraphics()
-try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent("social.png"))
+try bitmap.representation(using: .png, properties: [:])!.write(to: assets.appendingPathComponent("social.png"))
