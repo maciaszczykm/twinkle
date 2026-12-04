@@ -87,3 +87,7 @@ setting off or get their permission first:
 
 - [Anthropic Trademark Guidelines](https://www.anthropic.com/legal/trademark-guidelines)
 - [OpenAI brand guidelines](https://openai.com/brand/)
+
+## License
+
+[MIT](LICENSE). The license covers Twinkle itself, not the names or logos of Claude and Codex.
