@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.1.1 — 2026-12-04
+
 - Twinkle's cask moved to its own tap, so installing is one command:
   `brew install --cask maciaszczykm/tap/twinkle`. If you installed it from the earlier tap, run
   `brew uninstall --cask twinkle` and `brew untap maciaszczykm/twinkle` first.
