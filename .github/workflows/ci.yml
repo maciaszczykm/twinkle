@@ -23,7 +23,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # The tests need Swift 6, and the style check should use the same formatter as at home,
       # so take the newest released Xcode the runner has, not its default.
@@ -61,7 +61,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Tap this checkout
         run: brew tap maciaszczykm/twinkle "$GITHUB_WORKSPACE"

@@ -14,7 +14,9 @@ it does and where its data comes from.
   - `PanelModel.swift`: rows, favourites, settings, and the things being created or deleted.
   - `Palette.swift`, `RowView.swift`, `PanelForms.swift`, `PanelView.swift`: the panel's views.
   - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
-  - `Switcher.swift`: the app delegate: menu bar item, panel window, keys, actions.
+  - `Switcher.swift`: the app delegate: what it keeps and how it starts. Its behaviour is in
+    extensions: `Switcher+FrontProfile.swift` (the menu bar label), `Switcher+Panel.swift`
+    (showing and redrawing the panel), `Switcher+Keys.swift` and `Switcher+Actions.swift`.
   - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).

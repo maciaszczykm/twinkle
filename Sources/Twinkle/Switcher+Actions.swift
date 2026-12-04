@@ -1,0 +1,137 @@
+// What the panel's controls do.
+
+import AppKit
+import ServiceManagement
+
+extension Switcher {
+  func open(_ row: Row) {
+    guard row.hasDesktopApp else { return }
+    close { Twinkle.open(row.app, profile: row.profile) }
+  }
+
+  /// Adds the account to the favourites, or takes it out, and reorders the panel.
+  func toggleFavourite(_ row: Row) {
+    var starred = favourites
+    if let index = starred.firstIndex(of: row.id) { starred.remove(at: index) } else { starred.append(row.id) }
+    UserDefaults.standard.set(starred, forKey: favouritesKey)
+    render()
+  }
+
+  func quitInstance(_ row: Row) {
+    runningInstance(of: row.app, profile: row.profile)?.terminate()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.reload() }
+  }
+
+  /// Shows the settings in the panel, or puts them away. They take the new profile form's place.
+  func showSettings() {
+    settingsShown = draft != nil || removal != nil || !settingsShown
+    draft = nil
+    removal = nil
+    render()
+  }
+
+  /// Shows the new profile form in the panel, or puts it away.
+  func toggleDraft() {
+    draft = draft == nil ? ProfileDraft() : nil
+    settingsShown = false
+    removal = nil
+    selected = nil
+    render()
+  }
+
+  func toggleDraftApp(_ app: TargetApp) {
+    guard var draft else { return }
+    if let index = draft.apps.firstIndex(of: app.name) {
+      draft.apps.remove(at: index)
+    } else {
+      draft.apps.append(app.name)
+    }
+    draft.failure = nil
+    self.draft = draft
+    render()
+  }
+
+  /// Creates the folders of the profile being named, then shows it in the list, picked.
+  func createProfile() {
+    guard let draft, draft.ready else { return }
+    let created = draft.missing
+    do {
+      for app in created {
+        let new = profile(named: draft.name, of: app)
+        for directory in [new.configDir, new.dataDir] {
+          try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        }
+      }
+    } catch {
+      self.draft?.failure = error.localizedDescription
+      return render()
+    }
+    self.draft = nil
+    sections = loadSections()
+    selected = created.first.map { "\($0.name) \(draft.title)" }
+    render()
+  }
+
+  /// Asks in the panel whether to delete a profile, with its row picked. The default profile is never deleted.
+  func askToDelete(_ row: Row) {
+    guard !row.profile.isDefault else { return }
+    removal = Removal(row)
+    draft = nil
+    settingsShown = false
+    selected = row.id
+    render()
+  }
+
+  func cancelRemoval() {
+    removal = nil
+    selected = nil
+    render()
+  }
+
+  /// Moves the folders of the profile asked about to the Trash.
+  func deleteProfile() {
+    guard let asked = removal else { return }
+    let current = Removal(asked.row)  // it may have been opened since
+    guard !current.running else {
+      removal = current
+      return render()
+    }
+    do {
+      for folder in current.folders {
+        try FileManager.default.trashItem(at: URL(fileURLWithPath: folder), resultingItemURL: nil)
+      }
+      liveCodexUsage[asked.row.profile.configDir] = nil
+    } catch {
+      removal?.failure = error.localizedDescription
+      return render()
+    }
+    removal = nil
+    selected = nil
+    reload()
+  }
+
+  /// Changes the interface's language at once: nil follows the Mac again.
+  func setLanguage(_ language: String?) {
+    UserDefaults.standard.set(language, forKey: languageKey)
+    polish = currentLanguage() == "pl"
+    dayAndTime.locale = Locale(identifier: polish ? "pl_PL" : "en_GB")
+    render()
+    showFrontProfile()  // the menu bar names the default profile in the language too
+  }
+
+  /// Switches the panel between the apps' logos and their names.
+  @objc func toggleLogos() {
+    UserDefaults.standard.set(!showLogos, forKey: showLogosKey)
+    render()
+  }
+
+  @objc func toggleLogin() {
+    let service = SMAppService.mainApp
+    do {
+      if service.status == .enabled { try service.unregister() } else { try service.register() }
+    } catch {
+      NSAlert(error: error).runModal()
+    }
+    render()
+  }
+}
