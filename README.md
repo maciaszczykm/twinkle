@@ -5,9 +5,13 @@
 A macOS menu bar app for people who use more than one account with the Claude and Codex
 desktop apps, such as a personal one and a work one.
 
-<img src="menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
+<p align="center">
+  <img src="menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
+</p>
 
-<img src="screenshot.png" width="372" alt="The Twinkle panel: the account in front as a card with its usage against time, and three more accounts with their plans and usage">
+<p align="center">
+  <img src="screenshot.png" width="372" alt="The Twinkle panel: the account in front as a card with its usage against time, and three more accounts with their plans and usage">
+</p>
 
 - Lists every profile of both apps, with the account's email, plan and usage limits.
 - Shows which profiles are running. Clicking one brings it to the front, or starts it. A running
