@@ -1,0 +1,150 @@
+// Checks from a terminal: what the app reads, and pictures of what it draws.
+
+import AppKit
+import SwiftUI
+
+/// Runs `--list`, `--snapshot` or `--snapshot-label` if asked for: ways to check what the app
+/// reads and draws from a terminal, since its panel cannot be opened from one.
+func runDebugCommands() {
+  // `--list` prints what the panel would show (without email addresses), for checking from a terminal.
+  if CommandLine.arguments.contains("--list") || CommandLine.arguments.contains("--snapshot") {
+    for home in codexHomes {
+      if let windows = fetchCodexUsage(home: home) { liveCodexUsage[home] = (windows, Date()) }
+    }
+  }
+
+  if CommandLine.arguments.contains("--list") {
+    for row in loadSections().flatMap(\.rows) {
+      let usage = row.account.usage.map { "\($0.label) \(Int($0.percent))%" }.joined(separator: ", ")
+      print(
+        "\(row.id): \(row.running ? "running" : "not running")",
+        "email \(row.account.email == nil ? "missing" : "found")",
+        "plan \(row.account.plan ?? "-")",
+        "usage \(usage.isEmpty ? "-" : usage)", separator: " | ")
+    }
+    exit(0)
+  }
+
+  // `--snapshot <file.png> [--dark] [--demo] [--sample] [--draft [name]] [--settings] [--delete] [--hover <n>]` renders the panel to an image, for checking its look without opening the menu.
+  if let flag = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > flag + 1 {
+    MainActor.assumeIsolated {
+      let dark = CommandLine.arguments.contains("--dark")
+      // --demo fakes a nearly used up account and a hovered row, to check states that are rare in real data.
+      let demo = CommandLine.arguments.contains("--demo")
+      var sections = loadSections()
+      if demo { favouritesOverride = sections.last?.rows.last.map { [$0.id] } }
+      if demo, let first = sections.first?.rows.first {
+        var account = first.account
+        account.usage = [
+          UsageWindow(minutes: 300, percent: 88, resetsAt: Date().addingTimeInterval(18 * 60 + 30)),
+          UsageWindow(minutes: 10080, percent: 63, resetsAt: Date().addingTimeInterval(3 * 86400)),
+        ]
+        let row = Row(
+          id: first.id, app: first.app, profile: first.profile, account: account, running: first.running,
+          hasDesktopApp: first.hasDesktopApp)
+        sections[0] = PanelSection(id: sections[0].id, icon: sections[0].icon, rows: [row] + sections[0].rows.dropFirst())
+      }
+      // --delete asks whether to delete the last profile that is not the default one.
+      var snapshotRemoval: Removal?
+      // --draft [name] shows the new profile form, with that name typed.
+      var snapshotDraft: ProfileDraft?
+      if let at = CommandLine.arguments.firstIndex(of: "--draft") {
+        snapshotDraft = ProfileDraft()
+        if CommandLine.arguments.count > at + 1, !CommandLine.arguments[at + 1].hasPrefix("--") {
+          snapshotDraft?.type(CommandLine.arguments[at + 1])
+        }
+      }
+      // --sample swaps in made-up accounts and a profile called Work, for a picture that can be published.
+      let sample = CommandLine.arguments.contains("--sample")
+      if sample {
+        let hour: TimeInterval = 3600
+        sections = sections.map { section in
+          PanelSection(
+            id: section.id, icon: section.icon,
+            rows: section.rows.map { row in
+              let personal = row.profile.isDefault
+              var account = Account(email: personal ? "alex@example.com" : "alex@work.example.com")
+              switch row.app.kind {
+              case .claude:
+                account.plan = personal ? "Pro" : "Team"
+                account.usage = [
+                  UsageWindow(label: "5h", percent: personal ? 42 : 8),
+                  UsageWindow(label: "Week", percent: personal ? 27 : 23),
+                ]
+              case .codex:
+                account.plan = personal ? "Plus" : "Business"
+                account.usage = [
+                  UsageWindow(minutes: 300, percent: personal ? 18 : 92, resetsAt: Date().addingTimeInterval(3.5 * hour)),
+                  UsageWindow(
+                    minutes: 10080, percent: personal ? 61 : 12, resetsAt: Date().addingTimeInterval(4.5 * 24 * hour)),
+                ]
+              }
+              let profile =
+                personal
+                ? row.profile : Profile(name: "work", configDir: row.profile.configDir, dataDir: row.profile.dataDir)
+              return Row(
+                id: row.id, app: row.app, profile: profile, account: account,
+                running: personal, hasDesktopApp: row.hasDesktopApp)
+            })
+        }
+      }
+      if CommandLine.arguments.contains("--delete") {
+        snapshotRemoval = listed(sections).map(\.row).last { !$0.profile.isDefault }.map(Removal.init)
+        // The made-up profile has no folders; show the ones it would have, not the real profile's.
+        if sample, let row = snapshotRemoval?.row {
+          let made = profile(named: row.profile.name, of: row.app)
+          snapshotRemoval?.folders = [made.configDir, made.dataDir]
+        }
+      }
+      // --hover <n> puts the pointer on the nth row, counted from 1, which shows its actions.
+      var snapshotHover: String?
+      if let at = CommandLine.arguments.firstIndex(of: "--hover"), CommandLine.arguments.count > at + 1,
+        let number = Int(CommandLine.arguments[at + 1])
+      {
+        let rows = listed(sections).map(\.row)
+        if rows.indices.contains(number - 1) { snapshotHover = rows[number - 1].id }
+      }
+      let renderer = ImageRenderer(
+        content: PanelView(
+          sections: sections, actions: PanelActions(), selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
+          hoveredRow: snapshotHover ?? (demo ? sections.last?.rows.first?.id : nil), draft: snapshotDraft,
+          settings: CommandLine.arguments.contains("--settings") ? PanelSettings() : nil,
+          removal: snapshotRemoval
+        )
+        .padding(16).background(sample ? Color.clear : Color(white: dark ? 0.08 : 0.55)))
+      renderer.scale = 2
+      guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
+        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+      else { exit(1) }
+      try? png.write(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+    }
+    exit(0)
+  }
+
+  // `--snapshot-label <file.png>` renders the menu bar item for every profile and its animation, to check them.
+  if let flag = CommandLine.arguments.firstIndex(of: "--snapshot-label"), CommandLine.arguments.count > flag + 1 {
+    // Every profile as shown, then the animation's frames for the last one.
+    let shown = apps.filter { desktopApp(of: $0) != nil }.flatMap { app in profiles(of: app).map { (app, $0) } }
+    var items = shown.map { menuBarFrame(app: $0.0, profile: $0.1, progress: 1) }
+    if let last = shown.last {
+      items += stride(from: 0.0, through: 1.0, by: 0.125).map { menuBarFrame(app: last.0, profile: last.1, progress: $0) }
+    }
+    let rowHeight: CGFloat = 24
+    let size = NSSize(width: 140, height: CGFloat(items.count) * rowHeight)
+    let bitmap = NSBitmapImageRep(
+      bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 4, pixelsHigh: Int(size.height) * 4, bitsPerSample: 8,
+      samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    bitmap.size = size
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    NSColor(white: 0.9, alpha: 1).setFill()
+    NSRect(origin: .zero, size: size).fill()
+    for (index, item) in items.enumerated() {
+      let y = CGFloat(items.count - 1 - index) * rowHeight + (rowHeight - item.size.height) / 2
+      item.draw(in: NSRect(origin: NSPoint(x: 10, y: y), size: item.size))
+    }
+    NSGraphicsContext.restoreGraphicsState()
+    try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+    exit(0)
+  }
+}

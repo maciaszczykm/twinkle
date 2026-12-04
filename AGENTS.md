@@ -5,7 +5,17 @@ it does and where its data comes from.
 
 ## Layout
 
-- `main.swift`: the whole app and the `twinkle` command line, in one file.
+- `Sources/`: the app and the `twinkle` command line, compiled together as one module.
+  - `main.swift`: the entry point; the only file with top-level statements.
+  - `Language.swift`: the interface's language and its Polish text.
+  - `Profiles.swift`: the apps, their profiles on disk, launching and running instances.
+  - `Accounts.swift`: email, plan and usage, read from the apps' local files.
+  - `PanelModel.swift`: rows, favourites, settings, and the things being created or deleted.
+  - `Palette.swift`, `RowView.swift`, `PanelForms.swift`, `PanelView.swift`: the panel's views.
+  - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
+  - `Switcher.swift`: the app delegate: menu bar item, panel window, keys, actions.
+  - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion.
+  - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
 - `build.sh`: builds `~/Applications/Twinkle.app` with `swiftc` (Command Line Tools only, no
   Xcode project), signs it ad hoc and links the `twinkle` command.
@@ -55,7 +65,7 @@ Do both as part of any change, not as a follow-up:
 
 The interface is in English and Polish, following the Mac unless one is picked in the settings;
 the command line is English only. Polish text lives in
-`polishText` in `main.swift`, keyed by the English text and looked up with `tr(...)`; sentences
+`polishText` in `Sources/Language.swift`, keyed by the English text and looked up with `tr(...)`; sentences
 with a name in them are written out in both languages where they are built. Any new or changed
 interface text needs its Polish counterpart in the same change. Check both with
 `--snapshot ... --lang pl` and `--lang en`.
