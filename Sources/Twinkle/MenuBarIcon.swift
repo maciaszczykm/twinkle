@@ -1,4 +1,4 @@
-// The menu bar item's image: the sparkle pair, and the front profile's name.
+// The menu bar item's image: the sparkle pair, and the front app's and profile's names.
 
 import AppKit
 
@@ -36,30 +36,27 @@ func phase(_ value: CGFloat, from start: CGFloat, to end: CGFloat) -> CGFloat {
 }
 
 /// The menu bar item, anywhere between idle and showing a profile. At `progress` 0 it is
-/// Twinkle's sparkles alone; at 1 the app's name stands next to them, followed by the profile's
-/// name in a badge. In between the name unfolds and the small sparkle twinkles: it shrinks and
-/// comes back. One image, so that icon and text share a centre line, and a template, so macOS
-/// colours it like the other menu bar items. The apps are named, never shown by their logos.
+/// Twinkle's sparkles alone; at 1 two lines stand next to them: the app's name, small,
+/// over the profile's name. In between the lines unfold and the small sparkle twinkles: it
+/// shrinks and comes back. One image, so that icon and text share a centre line, and a template,
+/// so macOS colours it like the other menu bar items. The apps are named, never shown by their
+/// logos.
 func menuBarFrame(app: TargetApp?, profile: Profile?, progress: CGFloat) -> NSImage {
-  let font = NSFont.systemFont(ofSize: 13.5, weight: .medium)
-  // The app's name, then the profile's in an outlined badge.
-  let black: [NSAttributedString.Key: Any] = [.foregroundColor: NSColor.black]
-  let name = NSAttributedString(
-    string: app?.name ?? "", attributes: black.merging([.font: font]) { $1 })
-  let badgeFont = NSFont.systemFont(ofSize: 12, weight: .medium)
-  let badge = profile.map {
-    NSAttributedString(string: $0.title, attributes: black.merging([.font: badgeFont]) { $1 })
-  }
+  // The two lines differ in size alone: the app's name is a small label over the profile's.
+  let appFont = NSFont.systemFont(ofSize: 8, weight: .semibold)
+  let profileFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
+  let appLine = NSAttributedString(
+    string: app?.name ?? "",
+    attributes: [.font: appFont, .foregroundColor: NSColor.black, .kern: 0.15])
+  let profileLine = NSAttributedString(
+    string: profile?.title ?? "", attributes: [.font: profileFont, .foregroundColor: NSColor.black, .kern: -0.05])
 
   let height: CGFloat = 20
   let side: CGFloat = 17  // the sparkles' slot
   let nameGap: CGFloat = 5
-  let badgeGap: CGFloat = 5
-  let badgePadding: CGFloat = 5
-  let badgeHeight: CGFloat = 16
-  let textWidth = name.size().width.rounded(.up)
-  let badgeWidth = badge.map { $0.size().width.rounded(.up) + 2 * badgePadding } ?? 0
-  let nameWidth = textWidth + (badge == nil ? 0 : badgeGap + badgeWidth + 0.5)
+  let profileBaseline: CGFloat = 3
+  let appBaseline: CGFloat = 13.5
+  let nameWidth = max(appLine.size().width, profileLine.size().width).rounded(.up)
 
   let unfolded = 1 - pow(1 - phase(progress, from: 0.1, to: 1), 2)  // eases out
   let twinkle = 1 - 0.75 * sin(.pi * phase(progress, from: 0, to: 0.7))  // the small sparkle's size
@@ -74,23 +71,11 @@ func menuBarFrame(app: TargetApp?, profile: Profile?, progress: CGFloat) -> NSIm
     sparkle(center: NSPoint(x: slot.minX + 14 * grid, y: slot.minY + 14 * grid), radius: 4 * grid * twinkle).fill()
 
     if unfolded > 0, let context = NSGraphicsContext.current?.cgContext {
-      // Text is centred on its capital letters, which is how it looks centred next to icons.
-      let baseline = ((height - font.capHeight) / 2).rounded()
       context.saveGState()
       context.clip(to: CGRect(x: slot.maxX, y: 0, width: width - slot.maxX, height: height))
       context.setAlpha(unfolded)
-      name.draw(at: NSPoint(x: slot.maxX + nameGap, y: baseline + font.descender))
-      if let badge {
-        // The badge's text shares the name's baseline, and its outline is centred on that text.
-        let frame = NSRect(
-          x: slot.maxX + nameGap + textWidth + badgeGap,
-          y: (baseline + badgeFont.capHeight / 2 - badgeHeight / 2).rounded(), width: badgeWidth, height: badgeHeight)
-        NSColor.black.withAlphaComponent(0.8).setStroke()
-        let outline = NSBezierPath(roundedRect: frame.insetBy(dx: 0.5, dy: 0.5), xRadius: 4.5, yRadius: 4.5)
-        outline.lineWidth = 1
-        outline.stroke()
-        badge.draw(at: NSPoint(x: frame.minX + badgePadding, y: baseline + badgeFont.descender))
-      }
+      appLine.draw(at: NSPoint(x: slot.maxX + nameGap, y: appBaseline + appFont.descender))
+      profileLine.draw(at: NSPoint(x: slot.maxX + nameGap, y: profileBaseline + profileFont.descender))
       context.restoreGState()
     }
     return true

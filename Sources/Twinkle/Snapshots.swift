@@ -157,8 +157,14 @@ func runDebugCommands() {
     exit(0)
   }
 
-  // `--snapshot-label <file.png>` renders the menu bar item for every profile and its animation, to check them.
+  // `--snapshot-label <file.png> [--sample]` renders the menu bar item for every profile and its animation, to
+  // check them. With --sample it draws a picture that can be published instead: the item idle and with made-up
+  // profiles in front, as it looks on a light menu bar and on a dark one.
   if let flag = CommandLine.arguments.firstIndex(of: "--snapshot-label"), CommandLine.arguments.count > flag + 1 {
+    if CommandLine.arguments.contains("--sample") {
+      writeSampleLabel(to: CommandLine.arguments[flag + 1])
+      exit(0)
+    }
     // Every profile as shown, then the animation's frames for the last one.
     let shown = apps.filter { desktopApp(of: $0) != nil }.flatMap { app in profiles(of: app).map { (app, $0) } }
     var items = shown.map { menuBarFrame(app: $0.0, profile: $0.1, progress: 1) }
@@ -189,5 +195,51 @@ func runDebugCommands() {
       failToWrite(CommandLine.arguments[flag + 1], error)
     }
     exit(0)
+  }
+}
+
+/// Writes the menu bar item's publishable picture: two strips of menu bar, a light one and a dark
+/// one, each with the item idle, then naming Claude's default profile and a Codex profile called
+/// Work. Nothing in it comes from this Mac's profiles.
+func writeSampleLabel(to path: String) {
+  let made = [defaultProfile, "work"].map { Profile(name: $0, configDir: "", dataDir: "") }
+  let items =
+    [menuBarIcon()] + zip(apps, made).map { menuBarFrame(app: $0.0, profile: $0.1, progress: 1) }
+  let barHeight: CGFloat = 28
+  let padding: CGFloat = 14
+  let between: CGFloat = 26
+  let gap: CGFloat = 8
+  let width = 2 * padding + items.map(\.size.width).reduce(0, +) + between * CGFloat(items.count - 1)
+  let size = NSSize(width: width, height: 2 * barHeight + gap)
+  let bitmap = NSBitmapImageRep(
+    bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 4, pixelsHigh: Int(size.height) * 4, bitsPerSample: 8,
+    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+  bitmap.size = size
+  NSGraphicsContext.saveGraphicsState()
+  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+  // The light bar on top, the dark one under it; the items are templates, so each takes its bar's ink.
+  let bars = [(NSColor(white: 0.93, alpha: 1), NSColor.black), (NSColor(white: 0.14, alpha: 1), NSColor.white)]
+  for (index, bar) in bars.enumerated() {
+    let frame = NSRect(x: 0, y: CGFloat(bars.count - 1 - index) * (barHeight + gap), width: width, height: barHeight)
+    bar.0.setFill()
+    NSBezierPath(roundedRect: frame, xRadius: 8, yRadius: 8).fill()
+    var x = padding
+    for item in items {
+      let inked = NSImage(size: item.size, flipped: false) { rect in
+        item.draw(in: rect)
+        bar.1.set()
+        rect.fill(using: .sourceAtop)
+        return true
+      }
+      inked.draw(in: NSRect(origin: NSPoint(x: x, y: frame.midY - item.size.height / 2), size: item.size))
+      x += item.size.width + between
+    }
+  }
+  NSGraphicsContext.restoreGraphicsState()
+  do {
+    guard let png = bitmap.representation(using: .png, properties: [:]) else { exit(1) }
+    try png.write(to: URL(fileURLWithPath: path))
+  } catch {
+    failToWrite(path, error)
   }
 }

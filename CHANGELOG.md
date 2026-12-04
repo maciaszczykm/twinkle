@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- The menu bar item is narrower: the app's name stands small above the profile's name, in place
+  of the two side by side with the profile in a box.
 - Fixed: after the language was changed in the settings, the accounts stayed in the old one until the
   panel was closed and opened again.
 - The language is picked in the settings as Auto, EN or PL.
