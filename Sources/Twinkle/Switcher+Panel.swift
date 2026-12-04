@@ -45,10 +45,22 @@ extension Switcher {
     if let screen = anchor.screen?.visibleFrame {
       origin.x = max(screen.minX + 8, min(origin.x, screen.maxX - size.width - 8))
     }
-    window.setFrame(NSRect(origin: origin, size: size), display: true)
+    // The panel fades in while it settles down into place.
+    let settles = panelMoves
+    let frame = NSRect(origin: origin, size: size)
+    window.setFrame(settles ? frame.offsetBy(dx: 0, dy: 6) : frame, display: true)
+    window.alphaValue = settles ? 0 : 1
     self.window = window
     self.hosting = hosting
     window.makeKeyAndOrderFront(nil)
+    if settles {
+      NSAnimationContext.runAnimationGroup { context in
+        context.duration = 0.2
+        context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        window.animator().alphaValue = 1
+        window.animator().setFrame(frame, display: true)
+      }
+    }
     DispatchQueue.main.async { button.highlight(true) }
 
     // Rows show whether an app is running, so redraw when one of ours starts or quits, wherever it happened.

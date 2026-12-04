@@ -9,6 +9,11 @@ released are listed under Unreleased.
   others, outlined and tinted in the colour of its usage, with each limit written out. Where the reset
   time is known, a tick on the bar marks how much of the window has passed and a line says
   whether usage is under or ahead of that pace.
+- The panel has more depth and some motion. The card's and a running row's tints fade across
+  them, usage bars lighten along their length, a running account's dot gives off a soft light
+  that breathes, and a bar past 80% glows red. When the panel opens it settles into place, its
+  bars fill one after another and the pace ticks land last; a row leans a little under the
+  pointer. With Reduce Motion on, nothing moves.
 - Rows lead with the profile's name and show the plan in a chip, with the email underneath.
   Usage stands in two labelled columns, 5h and Week; a column no listed account has a limit for
   is left out.

@@ -133,6 +133,7 @@ func runDebugCommands() {
         let rows = listed(sections, front: snapshotFront).map(\.row)
         if rows.indices.contains(number - 1) { snapshotHover = rows[number - 1].id }
       }
+      stillPanel = true  // a picture shows the panel at rest
       let renderer = ImageRenderer(
         content: PanelView(
           sections: sections, actions: PanelActions(), front: snapshotFront,

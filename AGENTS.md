@@ -16,6 +16,8 @@ it does and where its data comes from.
   - `Settings.swift`: carries settings over from the identifier used before 1.1.
   - `ViewState.swift`: `@ViewState`, used in views where SwiftUI code would use `@State`. That
     one is a macro whose plugin comes only with Xcode, so it does not build here.
+  - `Motion.swift`: what moves in the panel: bars filling as it opens, lights that breathe. It
+    is all still in snapshots and under Reduce Motion.
   - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
   - `Switcher.swift`: the app delegate: what it keeps and how it starts. Its behaviour is in
     extensions: `Switcher+FrontProfile.swift` (the menu bar label), `Switcher+Panel.swift`
@@ -105,6 +107,21 @@ Do both as part of any change, not as a follow-up:
   logos: both companies ask that their logos be used only with permission. If a change adds
   something personal to the panel (a name, an organisation, a path), extend `--sample` to replace
   it too.
+
+## Pull requests
+
+A pull request that changes how the app looks (the panel, its forms, the menu bar item) shows the
+result in its description, as a picture; put the look before next to it when that helps to
+compare. Do not open one without it.
+
+- For the panel, `screenshot.png` as regenerated in the same change is that picture. Link it by
+  commit, so that it keeps showing what the pull request did:
+  `https://raw.githubusercontent.com/maciaszczykm/twinkle/<commit>/screenshot.png`. The same
+  address with the commit the branch started from is the look before.
+- For what `screenshot.png` does not show (a form, the settings, a row under the pointer, the menu
+  bar item), render it with `just snapshot` or `just snapshot-label`, always with `--sample` so
+  that no real account is published. Such a picture has to be uploaded to GitHub by hand; if you
+  cannot, say which pictures are missing and where they are.
 
 ## Languages
 

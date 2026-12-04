@@ -23,7 +23,7 @@ struct IconButton: View {
   }
 }
 
-/// Twinkle's sparkles and name, for the footer. Under the pointer the sparkles twinkle once:
+/// Twinkle's sparkles and name, for the footer, in green that lightens along the name. Under the pointer the sparkles twinkle once:
 /// the small one shrinks and comes back, as it does in the menu bar, while the pair swells and
 /// tilts a little. Nothing moves when Reduce Motion is on.
 struct TwinkleLogo: View {
@@ -42,7 +42,7 @@ struct TwinkleLogo: View {
         Text("Twinkle").font(.system(size: 13, weight: .medium))
       }
     }
-    .foregroundStyle(Palette.green)
+    .foregroundStyle(LinearGradient(colors: [Palette.green, hex(0xA7F3D0)], startPoint: .leading, endPoint: .trailing))
     .contentShape(Rectangle())
     .onHover { inside in
       guard inside, startedAt == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
@@ -92,6 +92,18 @@ struct PanelView: View {
     .padding(.horizontal, 8).padding(.top, card == nil ? 4 : 10).padding(.bottom, 4)
   }
 
+  /// The panel's fill. Under a card, a trace of the card's colour falls from the top edge.
+  private var backdrop: some View {
+    ZStack {
+      Palette.panelFill
+      if let card {
+        RadialGradient(
+          colors: [card.row.levelColor.opacity(0.08), .clear], center: .top, startRadius: 0, endRadius: 220)
+      }
+    }
+    .clipShape(RoundedRectangle(cornerRadius: 14))
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if rows.isEmpty {
@@ -107,11 +119,13 @@ struct PanelView: View {
       if !others.isEmpty {
         heading
         VStack(spacing: 2) {
-          ForEach(others, id: \.row.id) { entry in
+          // Each row's bars fill a little after those of the row above, the card's first.
+          ForEach(Array(others.enumerated()), id: \.element.row.id) { index, entry in
             RowView(
               row: entry.row, icon: entry.icon, selected: entry.row.id == selected,
               favourite: starred.contains(entry.row.id), showLogos: logos, actions: actions,
-              hovered: entry.row.id == hoveredRow, columns: columns)
+              hovered: entry.row.id == hoveredRow, columns: columns,
+              delay: min(Double(index + 1) * 2 * Opening.step, 0.4))
           }
         }
       }
@@ -145,8 +159,13 @@ struct PanelView: View {
     }
     .padding(8)
     .frame(width: 340)
-    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14))
-    .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.border, lineWidth: 0.5) }
+    .background { backdrop }
+    .overlay {
+      // The outline catches a little light along the top edge.
+      RoundedRectangle(cornerRadius: 14).strokeBorder(
+        LinearGradient(colors: [Color.white.opacity(0.16), Palette.border], startPoint: .top, endPoint: .center),
+        lineWidth: 0.5)
+    }
     .environment(\.colorScheme, .dark)
   }
 }
