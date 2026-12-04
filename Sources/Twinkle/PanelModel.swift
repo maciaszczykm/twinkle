@@ -125,7 +125,7 @@ struct UsageColumns: Equatable {
 
 /// A column is shown only when some row has that limit, so that none stands empty in every row.
 func usageColumns(_ rows: [Row]) -> UsageColumns {
-  let windows = rows.flatMap(\.account.usage)
+  let windows = rows.flatMap(\.account.overallUsage)
   return UsageColumns(short: windows.contains { !$0.isWeek }, week: windows.contains(where: \.isWeek))
 }
 

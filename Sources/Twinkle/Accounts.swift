@@ -8,6 +8,11 @@ struct UsageWindow {
   let resetsAt: Date?  // nil when unknown
   let length: TimeInterval?  // how long the window lasts, when known
   private let hasReset: Bool
+  /// The model a limit is for, when it holds back only that one.
+  var model: String? = nil
+
+  /// What tells an account's windows apart.
+  var id: String { [label, model].compactMap { $0 }.joined(separator: " ") }
 
   /// For the tooltip: when the window resets, or that it has. Nil when unknown.
   var caption: String? {
@@ -30,11 +35,12 @@ struct UsageWindow {
     }
   }
 
-  init(label: String, percent: Double) {
+  init(label: String, percent: Double, resetsAt: Date? = nil, length: TimeInterval? = nil, model: String? = nil) {
     self.label = label
     self.percent = percent
-    resetsAt = nil
-    length = nil
+    self.model = model
+    self.resetsAt = resetsAt
+    self.length = length
     hasReset = false
   }
 
@@ -63,7 +69,7 @@ struct UsageWindow {
 
   /// The window's name written out, for the card of the account in front.
   var title: String {
-    if isWeek { return tr("Week") }
+    if isWeek { return [tr("Week"), model].compactMap { $0 }.joined(separator: " · ") }
     guard label.hasSuffix("h") else { return label }
     let hours = String(label.dropLast())
     return polish ? "\(hours) godz." : hours == "1" ? "1 hour" : "\(hours) hours"
@@ -96,6 +102,9 @@ struct Account {
   var desktopSignedIn = false
 
   var signedIn: Bool { email != nil || desktopSignedIn }
+
+  /// The limits that hold back every model.
+  var overallUsage: [UsageWindow] { usage.filter { $0.model == nil } }
 }
 
 func readJSON(_ path: String) -> [String: Any]? {
@@ -107,33 +116,110 @@ func words(_ identifier: String) -> String {
   identifier.replacingOccurrences(of: "_", with: " ").capitalized
 }
 
-/// The last usage reading Claude Desktop saved for a profile. It has no reset times, so a
-/// reading older than its window is dropped instead of shown as current.
-func claudeUsage(dataDir: String) -> (windows: [UsageWindow], asOf: Date)? {
-  guard let samples = readJSON("\(dataDir)/plan-usage-history.json")?["samples"] as? [[String: Any]],
-    let sample = samples.last, let usage = sample["u"] as? [String: Any], let time = sample["t"] as? Double
+/// One limit as one of Claude's two sources read it.
+private struct Reading {
+  let percent: Double
+  let takenAt: Date
+}
+
+/// A time as Claude Code writes it, such as 2026-12-03T13:40:00.830976+00:00.
+private func isoDate(_ value: Any?) -> Date? {
+  guard let text = value as? String else { return nil }
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+  if let date = formatter.date(from: text) { return date }
+  formatter.formatOptions = [.withInternetDateTime]
+  return formatter.date(from: text)
+}
+
+/// The newest of the readings that still say something about now. `reset` is the last reset time
+/// known for the window: once it has passed, readings from before it are of a window that is
+/// over. Without a newer one to go by, a reading is kept for as long as its window lasts.
+private func current(_ readings: [Reading?], reset: Date?, length: TimeInterval) -> Reading? {
+  let now = Date()
+  return readings.compactMap { $0 }
+    .filter { reading in
+      guard now.timeIntervalSince(reading.takenAt) < length else { return false }
+      return reset.map { $0 > now || reading.takenAt >= $0 } ?? true
+    }
+    .max { $0.takenAt < $1.takenAt }
+}
+
+/// The reading Claude Code cached in its account file, if it is of the account signed in there.
+private func claudeCachedUsage(_ config: [String: Any]?) -> (
+  utilization: [String: Any], takenAt: Date, organization: String?
+)? {
+  guard let cache = config?["cachedUsageUtilization"] as? [String: Any],
+    let utilization = cache["utilization"] as? [String: Any], let time = cache["fetchedAtMs"] as? Double,
+    let account = config?["oauthAccount"] as? [String: Any],
+    cache["accountUuid"] as? String == account["accountUuid"] as? String
   else { return nil }
-  let asOf = Date(timeIntervalSince1970: time / 1000)
-  let age = Date().timeIntervalSince(asOf)
+  return (utilization, Date(timeIntervalSince1970: time / 1000), account["organizationUuid"] as? String)
+}
+
+/// A profile's usage, from the last reading Claude Desktop saved and the one Claude Code cached
+/// in `config`. The desktop app's has no reset times and Claude Code's has them, so each limit
+/// takes the newer percentage and, while it is still to come, the cached reset time.
+func claudeUsage(dataDir: String, config: [String: Any]? = nil) -> (windows: [UsageWindow], asOf: Date)? {
+  let sample = (readJSON("\(dataDir)/plan-usage-history.json")?["samples"] as? [[String: Any]])?.last
+  let saved = sample?["u"] as? [String: Any]
+  let savedAt = (sample?["t"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
+  var cached = claudeCachedUsage(config)
+  // The two apps can be signed in to different accounts; then the desktop app's reading stands alone.
+  if let theirs = sample?["org"] as? String, let ours = cached?.organization, theirs != ours { cached = nil }
+
   var windows: [UsageWindow] = []
-  if let fiveHour = usage["fh"] as? Double, age < 5 * 3600 {
-    windows.append(UsageWindow(label: "5h", percent: fiveHour))
+  var times: [Date] = []
+  func add(_ label: String, length: TimeInterval, model: String? = nil, reset: Date?, _ readings: [Reading?]) {
+    guard let reading = current(readings, reset: reset, length: length) else { return }
+    windows.append(
+      UsageWindow(
+        label: label, percent: reading.percent, resetsAt: reset.flatMap { $0 > Date() ? $0 : nil },
+        length: length, model: model))
+    times.append(reading.takenAt)
   }
-  if let week = usage["sd"] as? Double, age < 7 * 86400 {
-    windows.append(UsageWindow(label: "Week", percent: week))
+
+  for (label, savedKey, cachedKey, length) in [
+    ("5h", "fh", "five_hour", 5.0 * 3600), ("Week", "sd", "seven_day", 7.0 * 86400),
+  ] {
+    let limit = cached?.utilization[cachedKey] as? [String: Any]
+    let reset = isoDate(limit?["resets_at"])
+    var fromDesktop: Reading?
+    if let percent = saved?[savedKey] as? Double, let savedAt {
+      fromDesktop = Reading(percent: percent, takenAt: savedAt)
+    }
+    var fromCache: Reading?
+    if let percent = limit?["utilization"] as? Double, let cached {
+      fromCache = Reading(percent: percent, takenAt: cached.takenAt)
+    }
+    add(label, length: length, reset: reset, [fromDesktop, fromCache])
   }
-  return windows.isEmpty ? nil : (windows, asOf)
+
+  // A model can have a weekly limit of its own; only the cached reading knows of those.
+  for limit in cached?.utilization["limits"] as? [[String: Any]] ?? [] where limit["kind"] as? String == "weekly_scoped"
+  {
+    guard let model = ((limit["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String,
+      let percent = limit["percent"] as? Double, let cached
+    else { continue }
+    add(
+      "Week", length: 7 * 86400, model: model, reset: isoDate(limit["resets_at"]),
+      [Reading(percent: percent, takenAt: cached.takenAt)])
+  }
+
+  // As of the oldest reading shown, so that none is passed off as newer than it is.
+  return times.min().map { (windows, $0) }
 }
 
 func claudeAccount(configFile: String, dataDir: String) -> Account {
   var result = Account()
-  if let (windows, asOf) = claudeUsage(dataDir: dataDir) {
+  let config = readJSON(configFile)
+  if let (windows, asOf) = claudeUsage(dataDir: dataDir, config: config) {
     result.usage = windows
     result.usageAsOf = asOf
   }
   // Only whether the desktop app holds a sign-in is looked at, never the sign-in itself.
   result.desktopSignedIn = readJSON("\(dataDir)/config.json")?["oauth:tokenCacheV2"] != nil
-  guard let account = readJSON(configFile)?["oauthAccount"] as? [String: Any] else { return result }
+  guard let account = config?["oauthAccount"] as? [String: Any] else { return result }
   var plan = (account["organizationType"] as? String).map { words($0.replacingOccurrences(of: "claude_", with: "")) }
   // The record the desktop app writes, when Claude Code itself is not signed in, has no
   // organisation type. A team seat still names its plan: team_standard.

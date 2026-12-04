@@ -4,8 +4,8 @@ import AppKit
 import SwiftUI
 
 extension Row {
-  /// How used up the account is, by its fullest limit.
-  var level: Int { Palette.level(account.usage.map(\.percent).max() ?? 0) }
+  /// How used up the account is, by its fullest limit. A single model's limit does not count.
+  var level: Int { Palette.level(account.overallUsage.map(\.percent).max() ?? 0) }
 
   /// Green, amber or red, by how used up the account is.
   var levelColor: Color { [Palette.green, Palette.amber, Palette.red][level] }
@@ -36,9 +36,10 @@ extension Row {
 
 /// What a tooltip says of one usage limit: its name, how much is used and when it resets.
 func usageHelp(_ window: UsageWindow) -> String {
-  let name =
+  let length =
     window.isWeek
     ? tr("Weekly") : polish && window.label.hasSuffix("h") ? "\(window.label.dropLast()) godz." : window.label
+  let name = [length, window.model].compactMap { $0 }.joined(separator: " · ")
   return ["\(name) \(Int(window.percent.rounded()))%", window.caption].compactMap { $0 }.joined(separator: " · ")
 }
 
@@ -79,7 +80,7 @@ struct UsageColumn: View {
     VStack(alignment: .trailing, spacing: 4) {
       if let window {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
-          // Claude's saved reading has no reset times; then the percentage stands alone.
+          // Without a known reset time the percentage stands alone.
           Text(window.timeLeft() ?? "").foregroundStyle(labelColor)
           Spacer(minLength: 0)
           Text("\(Int(window.percent.rounded()))%").fontWeight(.medium).foregroundStyle(Palette.text)
@@ -322,11 +323,12 @@ struct RowView: View {
             HStack(spacing: 10) {
               if columns.short {
                 UsageColumn(
-                  window: row.account.usage.first { !$0.isWeek }, labelColor: secondary(Palette.label), delay: delay)
+                  window: row.account.overallUsage.first { !$0.isWeek }, labelColor: secondary(Palette.label),
+                  delay: delay)
               }
               if columns.week {
                 UsageColumn(
-                  window: row.account.usage.first(where: \.isWeek), labelColor: secondary(Palette.label),
+                  window: row.account.overallUsage.first(where: \.isWeek), labelColor: secondary(Palette.label),
                   delay: delay + Opening.step)
               }
             }
@@ -410,7 +412,7 @@ struct FrontCard: View {
         if !row.account.signedIn {
           Text(tr("Sign in")).font(.system(size: 11)).foregroundStyle(Palette.key)
         } else {
-          ForEach(Array(row.account.usage.enumerated()), id: \.element.label) { entry in
+          ForEach(Array(row.account.usage.enumerated()), id: \.element.id) { entry in
             PaceBar(window: entry.element, labelColor: secondary, delay: Double(entry.offset) * Opening.step)
           }
         }

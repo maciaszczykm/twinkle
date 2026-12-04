@@ -10,15 +10,17 @@ desktop apps, such as a personal one and a work one.
 </p>
 
 <p align="center">
-  <img src="screenshot.png" width="372" alt="The Twinkle panel: the account in front as a card with its usage against time, and three more accounts with their plans and usage">
+  <img src="screenshot.png" width="372" alt="The Twinkle panel: a Claude account in front as a card with its usage against time, including one model's own weekly limit, and three more accounts with their plans and usage">
 </p>
 
 - Lists every profile of both apps, with the account's email, plan and usage limits.
 - Shows which profiles are running. Clicking one brings it to the front, or starts it. A running
-  profile's row turns from green to amber to red as its usage fills up.
+  profile's row turns from green to amber to red as its usage fills up. A limit on one model
+  alone does not count towards that colour.
 - Puts the account of the Claude or Codex window in front on a card above the others, with each
   limit written out. Where the reset time is known, a tick on the bar marks how much of the
-  window has passed, and a line says whether usage is under or ahead of that pace.
+  window has passed, and a line says whether usage is under or ahead of that pace. A model with
+  a weekly limit of its own gets a bar there too.
 - Names the profile of the Claude or Codex window in front, right in the menu bar: the app's
   name over the profile's, next to Twinkle's sparkles.
 - Creates profiles right in the panel (the plus button or ⌘N). Point at an account for its
@@ -115,8 +117,12 @@ Twinkle reads account details from files the apps keep on your Mac. It sends not
 and never signs in as you: the only thing it takes from a sign-in file is the email and plan
 written in it.
 
-- **Claude:** email and plan from Claude's account file, usage from the desktop app's last
-  saved reading. That reading has no reset times and only changes while the app is running.
+- **Claude:** email and plan from Claude's account file, usage from two readings: the desktop
+  app's last saved one, which only changes while the app is running, and the one Claude Code
+  keeps in the account file, which only changes when Claude Code checks its usage. Each limit
+  shows the newer of the two. Reset times and a model's own limit come from Claude Code's
+  alone, so without it a percentage stands by itself. A reading from before a known reset is
+  left out.
 - **Codex:** email and plan from Codex's sign-in file, limits by asking your own installed
   `codex` for them, when Twinkle starts and when the panel opens.
 
