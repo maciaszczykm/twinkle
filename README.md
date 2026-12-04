@@ -36,7 +36,7 @@ brew tap maciaszczykm/twinkle https://github.com/maciaszczykm/twinkle
 ```
 
 ```bash
-brew install twinkle
+brew install maciaszczykm/twinkle/twinkle
 ```
 
 ```bash
