@@ -38,6 +38,7 @@ let polishText: [String: String] = [
   "Keeps its own sign-in and history. Sign in from a private browser window.":
     "Ma własne logowanie i historię. Zaloguj się w prywatnym oknie przeglądarki.",
   "Choose at least one app.": "Wybierz co najmniej jedną aplikację.",
+  "A name cannot end with a hyphen.": "Nazwa nie może kończyć się łącznikiem.",
   "Settings": "Ustawienia",
   "Language": "Język",
   "Auto": "Auto",

@@ -15,8 +15,11 @@ struct TargetApp {
   let configEnv: String  // points the app and its command line tool at a profile's config folder
   let dataEnv: String?  // Codex also wants its window data folder in the environment
 
-  var configBase: String { "\(home)/.\(name.lowercased())" }
-  var dataBase: String { "\(home)/Library/Application Support/\(name)" }
+  var configBase: String { configBase(in: home) }
+  var dataBase: String { dataBase(in: home) }
+
+  func configBase(in home: String) -> String { "\(home)/.\(name.lowercased())" }
+  func dataBase(in home: String) -> String { "\(home)/Library/Application Support/\(name)" }
 }
 
 struct Profile {
@@ -56,14 +59,23 @@ func isAvailable(_ app: TargetApp) -> Bool {
   desktopApp(of: app) != nil || commandLineTool(of: app) != nil
 }
 
+/// Names that cannot be profiles: the default one has no suffix, and "profiles" and "shell-init"
+/// are commands of the command line tool, where a profile's name comes first.
+func isReservedProfileName(_ name: String) -> Bool {
+  [defaultProfile, "profiles", "shell-init"].contains(name)
+}
+
+/// A name ends in a letter or a digit: a trailing hyphen would leave a folder such as ".claude-work-".
 func isValidProfileName(_ name: String) -> Bool {
-  // "profiles" and "shell-init" are commands of the command line tool, where a profile's name comes first.
-  name != defaultProfile && !["profiles", "shell-init"].contains(name)
-    && name.range(of: "^[a-z][a-z0-9-]{0,31}$", options: .regularExpression) != nil
+  !isReservedProfileName(name)
+    && name.range(of: "^[a-z]([a-z0-9-]{0,30}[a-z0-9])?$", options: .regularExpression) != nil
 }
 
 /// The default profile, then every profile that has a folder on disk, by name.
-func profiles(of app: TargetApp) -> [Profile] {
+func profiles(of app: TargetApp) -> [Profile] { profiles(of: app, in: home) }
+
+/// The same, read from another home folder; the tests use it.
+func profiles(of app: TargetApp, in home: String) -> [Profile] {
   var configDirs: [String: String] = [:]
   var dataDirs: [String: String] = [:]
   func scan(_ directory: String, prefix: String, into found: inout [String: String]) {
@@ -83,15 +95,17 @@ func profiles(of app: TargetApp) -> [Profile] {
   scan("\(home)/Library/Application Support", prefix: "\(app.name.lowercased())-", into: &dataDirs)
 
   let names = Set(configDirs.keys).union(dataDirs.keys).sorted()
-  return [Profile(name: defaultProfile, configDir: app.configBase, dataDir: app.dataBase)]
-    + names.map { profile(named: $0, of: app, configDir: configDirs[$0], dataDir: dataDirs[$0]) }
+  return [Profile(name: defaultProfile, configDir: app.configBase(in: home), dataDir: app.dataBase(in: home))]
+    + names.map { profile(named: $0, of: app, in: home, configDir: configDirs[$0], dataDir: dataDirs[$0]) }
 }
 
 /// A profile's folders: the ones found on disk, or where new ones go.
-func profile(named name: String, of app: TargetApp, configDir: String? = nil, dataDir: String? = nil) -> Profile {
+func profile(
+  named name: String, of app: TargetApp, in home: String = home, configDir: String? = nil, dataDir: String? = nil
+) -> Profile {
   Profile(
-    name: name, configDir: configDir ?? "\(app.configBase)-\(name)",
-    dataDir: dataDir ?? "\(app.dataBase)-\(name.capitalized)")
+    name: name, configDir: configDir ?? "\(app.configBase(in: home))-\(name)",
+    dataDir: dataDir ?? "\(app.dataBase(in: home))-\(name.capitalized)")
 }
 
 /// What a command needs in its environment to use `profile`; nothing for the default.
@@ -138,13 +152,23 @@ func runningInstance(of app: TargetApp, profile: Profile) -> NSRunningApplicatio
   }
 }
 
+/// Called when macOS could not open an app. The command line prints it; the panel shows an alert instead.
+/// It may run on any thread.
+var reportLaunchFailure: (TargetApp, Profile, Error) -> Void = { app, profile, error in
+  FileHandle.standardError.write(
+    Data("twinkle: could not open \(app.name) \(profile.name): \(error.localizedDescription)\n".utf8))
+}
+
 func launch(_ app: TargetApp, profile: Profile, completion: @escaping () -> Void = {}) {
   guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) else { return completion() }
   let configuration = NSWorkspace.OpenConfiguration()
   configuration.createsNewApplicationInstance = true  // another profile may already be running
   configuration.environment = environment(for: profile, of: app)
   if !profile.isDefault { configuration.arguments = [dataDirFlag + profile.dataDir] }
-  NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, _ in completion() }
+  NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+    if let error { reportLaunchFailure(app, profile, error) }
+    completion()
+  }
 }
 
 /// Brings a profile's running instance to the front, or starts it.

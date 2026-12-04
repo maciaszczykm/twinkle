@@ -5,6 +5,22 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- Fixed: Twinkle could quit without a word when the installed `codex` exited as soon as it was
+  asked for its limits.
+- `twinkle --help` and `twinkle --version` print the command's forms and its version. They used
+  to start a second copy of the menu bar app, as did `twinkle` alone in a terminal.
+- `twinkle work codex` is refused when Codex has no Work profile. It used to run as the default
+  account.
+- A profile's name can no longer end with a hyphen, and a reserved name is called reserved, not
+  taken.
+- The open panel notices apps starting and quitting. A row could stay marked as running after a
+  slow quit.
+- An app that cannot be opened now says why.
+- A Claude plan with a limit multiplier but no plan type no longer starts with a space.
+- A `codex` installed while Twinkle is running is found without a restart.
+- Codex limits are asked for every profile at once, when Twinkle starts and when the panel
+  opens, no longer every 10 minutes in the background. The panel opens a little faster.
+
 ## 1.1.1 — 2026-12-04
 
 - Twinkle's cask moved to its own tap, so installing is one command:

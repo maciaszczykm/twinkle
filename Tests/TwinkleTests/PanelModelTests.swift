@@ -37,6 +37,23 @@ import Testing
     #expect(draft.name == kept)
   }
 
+  @Test func aDraftEndingInAHyphenIsNotReadyUntilAnotherLetterIsTyped() {
+    var draft = ProfileDraft(name: "", apps: apps.filter(isAvailable).map(\.name))
+    draft.type("client-")
+    #expect(draft.name == "client-")
+    #expect(draft.problem != nil)
+    #expect(!draft.ready)
+    draft.type("2")
+    #expect(draft.name == "client-2")
+    #expect(draft.problem != "A name cannot end with a hyphen.")
+  }
+
+  @Test func typingTurnsSpacesAndUnderscoresIntoHyphens() {
+    var draft = ProfileDraft(name: "", apps: [])
+    draft.type("my big_client")
+    #expect(draft.name == "my-big-client")
+  }
+
   @Test func typingClearsAnEarlierFailure() {
     var draft = ProfileDraft(name: "a", apps: [], failure: "Disk full")
     #expect(draft.problem == "Disk full")

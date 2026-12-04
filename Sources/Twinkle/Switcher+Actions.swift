@@ -6,6 +6,17 @@ import ServiceManagement
 extension Switcher {
   func open(_ row: Row) {
     guard row.hasDesktopApp else { return }
+    // A launch that fails is told to the user here; from the command line it goes to standard error.
+    reportLaunchFailure = { app, _, error in
+      DispatchQueue.main.async {
+        let alert = NSAlert()
+        alert.messageText =
+          polish ? "Nie udało się otworzyć aplikacji \(app.name)." : "\(app.name) could not be opened."
+        alert.informativeText = error.localizedDescription
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+      }
+    }
     close { Twinkle.open(row.app, profile: row.profile) }
   }
 
@@ -18,8 +29,8 @@ extension Switcher {
   }
 
   func quitInstance(_ row: Row) {
+    // The panel is redrawn when the app has quit: show() watches for that.
     runningInstance(of: row.app, profile: row.profile)?.terminate()
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.reload() }
   }
 
   /// Shows the settings in the panel, or puts them away. They take the new profile form's place.

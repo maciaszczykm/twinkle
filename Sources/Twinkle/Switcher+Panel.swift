@@ -3,6 +3,10 @@
 import AppKit
 import SwiftUI
 
+/// Watches for apps starting and quitting while the panel is open. File-level because an
+/// extension cannot hold stored properties.
+private var workspaceObservers: [NSObjectProtocol] = []
+
 extension Switcher {
   @objc func toggle() {
     if window != nil { return hide() }
@@ -45,6 +49,19 @@ extension Switcher {
     window.makeKeyAndOrderFront(nil)
     DispatchQueue.main.async { button.highlight(true) }
 
+    // Rows show whether an app is running, so redraw when one of ours starts or quits, wherever it happened.
+    let center = NSWorkspace.shared.notificationCenter
+    workspaceObservers.forEach(center.removeObserver)
+    workspaceObservers = [
+      NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
+    ]
+    .map { name in
+      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
+        let started = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        if let id = started?.bundleIdentifier, apps.contains(where: { $0.bundleID == id }) { self?.reload() }
+      }
+    }
+
     // A click anywhere outside the panel closes it. Clicks in other apps only reach a global monitor.
     if let monitor = NSEvent.addGlobalMonitorForEvents(
       matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in self?.hide() })
@@ -68,6 +85,8 @@ extension Switcher {
     hosting = nil
     monitors.forEach(NSEvent.removeMonitor)
     monitors = []
+    workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+    workspaceObservers = []
     lastClose = Date()
     window.orderOut(nil)
     statusItem.button?.highlight(false)

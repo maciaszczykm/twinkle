@@ -3,6 +3,12 @@
 import AppKit
 import SwiftUI
 
+/// Says on standard error that a picture could not be written, and stops with a failure.
+func failToWrite(_ path: String, _ error: Error) -> Never {
+  FileHandle.standardError.write(Data("twinkle: could not write \(path): \(error.localizedDescription)\n".utf8))
+  exit(1)
+}
+
 /// Runs `--list`, `--snapshot` or `--snapshot-label` if asked for: ways to check what the app
 /// reads and draws from a terminal, since its panel cannot be opened from one.
 func runDebugCommands() {
@@ -126,7 +132,11 @@ func runDebugCommands() {
       guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
         let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
       else { exit(1) }
-      try? png.write(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+      do {
+        try png.write(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+      } catch {
+        failToWrite(CommandLine.arguments[flag + 1], error)
+      }
     }
     exit(0)
   }
@@ -156,8 +166,12 @@ func runDebugCommands() {
       item.draw(in: NSRect(origin: NSPoint(x: 10, y: y), size: item.size))
     }
     NSGraphicsContext.restoreGraphicsState()
-    try? bitmap.representation(using: .png, properties: [:])?.write(
-      to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+    do {
+      guard let png = bitmap.representation(using: .png, properties: [:]) else { exit(1) }
+      try png.write(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+    } catch {
+      failToWrite(CommandLine.arguments[flag + 1], error)
+    }
     exit(0)
   }
 }

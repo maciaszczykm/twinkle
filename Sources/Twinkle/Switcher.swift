@@ -46,9 +46,9 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
       self, selector: #selector(frontAppChanged), name: NSWorkspace.didActivateApplicationNotification, object: nil)
     showFrontProfile()
 
+    // Usage is only shown in the panel, and opening it refreshes anything older than a minute, so
+    // this one fetch is just to have something ready for the first time it opens.
     refreshCodexUsage()
-    let timer = Timer(timeInterval: 600, repeats: true) { [weak self] _ in self?.refreshCodexUsage() }
-    RunLoop.main.add(timer, forMode: .common)
   }
 
   /// Asks Codex for fresh limits off the main thread, then updates the panel if it is open.
@@ -56,7 +56,18 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
     guard !refreshing else { return }
     refreshing = true
     DispatchQueue.global(qos: .utility).async {
-      let fetched = codexHomes.map { ($0, fetchCodexUsage(home: $0)) }
+      // One lookup for the round, and the profiles asked at the same time: each may take a while.
+      let binary = codexBinary()
+      let homes = codexHomes
+      var results = [[UsageWindow]?](repeating: nil, count: homes.count)
+      let lock = NSLock()
+      DispatchQueue.concurrentPerform(iterations: homes.count) { index in
+        let windows = fetchCodexUsage(home: homes[index], binary: binary)
+        lock.lock()
+        results[index] = windows
+        lock.unlock()
+      }
+      let fetched = Array(zip(homes, results))
       DispatchQueue.main.async {
         for (home, windows) in fetched {
           if let windows { liveCodexUsage[home] = (windows, Date()) }
