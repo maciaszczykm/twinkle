@@ -40,6 +40,7 @@ it does and where its data comes from.
   release's notes, and fails if there is none; `./notes.sh --check` fails if any tagged version
   or published GitHub release has none. `just release`, the Release workflow and CI all use it.
 - `screenshot.png`: the panel picture shown in `README.md`.
+- `menubar.png`: the menu bar item's picture shown in `README.md`.
 
 ## Build and check
 
@@ -59,7 +60,9 @@ the installed release, so do not check a change with it.
   with that name typed, `--settings` the settings, `--delete` the delete confirmation, `--hover`
   the nth account's buttons, `--front` the nth account as the one in front, on the card (0 for
   none; `--sample` picks one itself), `--dark` a dark backdrop in place of the grey one.
-- `just snapshot-label <file.png>` renders the menu bar item and its animation frames.
+- `just snapshot-label <file.png> [--sample] [--lang pl|en]` renders the menu bar item for every
+  profile and its animation frames. With `--sample` it renders the picture for publishing
+  instead: the item idle and with made-up profiles in front, on a light and a dark menu bar.
 - `just list` prints the accounts as read.
 
 The tests live in `Tests/TwinkleTests/` and use Swift Testing. They cover the parts with no
@@ -98,9 +101,9 @@ The push uses the `TAP_TOKEN` secret, a token that can write to the tap and noth
 workflow stops before publishing anything if it is missing. Do not edit the cask's `version` or
 `sha256` by hand; other changes to the cask are made in the tap. Release only when asked to.
 
-## Keep the README and screenshot current
+## Keep the README and its pictures current
 
-Do both as part of any change, not as a follow-up:
+Do all three as part of any change, not as a follow-up:
 
 - **README.md:** update it whenever a change affects what it describes: features, requirements,
   install steps, command line forms, data sources, profile folders, settings, or the names and
@@ -118,6 +121,9 @@ Do both as part of any change, not as a follow-up:
   logos: both companies ask that their logos be used only with permission. If a change adds
   something personal to the panel (a name, an organisation, a path), extend `--sample` to replace
   it too.
+- **menubar.png:** regenerate it with `just menubar` whenever the menu bar item's look changes,
+  then look at the result. The recipe renders with `--sample --lang en`: made-up profiles, in
+  English, and app names, never logos.
 
 ## Pull requests
 
@@ -129,9 +135,10 @@ compare. Do not open one without it.
   commit, so that it keeps showing what the pull request did:
   `https://raw.githubusercontent.com/maciaszczykm/twinkle/<commit>/screenshot.png`. The same
   address with the commit the branch started from is the look before.
-- For what `screenshot.png` does not show (a form, the settings, a row under the pointer, the menu
-  bar item), render it with `just snapshot` or `just snapshot-label`, always with `--sample` so
-  that no real account is published. Such a picture has to be uploaded to GitHub by hand; if you
+- For the menu bar item, `menubar.png` is that picture, linked by commit in the same way.
+- For what the two pictures do not show (a form, the settings, a row under the pointer, the menu
+  bar item's animation), render it with `just snapshot` or `just snapshot-label`, always with
+  `--sample` so that no real account is published. Such a picture has to be uploaded to GitHub by hand; if you
   cannot, say which pictures are missing and where they are.
 
 ## Languages

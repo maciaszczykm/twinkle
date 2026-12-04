@@ -13,7 +13,11 @@ desktop apps, such as a personal one and a work one.
 - Puts the account of the Claude or Codex window in front on a card above the others, with each
   limit written out. Where the reset time is known, a tick on the bar marks how much of the
   window has passed, and a line says whether usage is under or ahead of that pace.
-- Names the profile of the Claude or Codex window in front, right in the menu bar.
+- Names the profile of the Claude or Codex window in front, right in the menu bar: the app's
+  name over the profile's, next to Twinkle's sparkles.
+
+  <img src="menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
+
 - Creates profiles right in the panel (the plus button or ⌘N). Point at an account for its
   buttons: favourite, quit while it is running, delete while it is not. The default profile
   cannot be deleted.
@@ -79,6 +83,8 @@ one.
 | `just format` | Put the Swift code in the project's style; `just lint` only checks it |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
 | `just screenshot` | Redo the screenshot above, with made-up accounts |
+| `just snapshot-label <file.png> [--sample]` | Render the menu bar item to a picture, to check its look |
+| `just menubar` | Redo the menu bar picture above, with made-up profiles |
 | `just notes [version]` | Print a version's release notes from `CHANGELOG.md`; `just check-notes` checks every version has some |
 | `just release <version>` | Tag a version; GitHub then builds the download and updates the cask |
 

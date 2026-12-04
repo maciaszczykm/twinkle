@@ -54,12 +54,16 @@ snapshot file *args: build
     "{{ bin }}" --snapshot "{{ file }}" {{ args }}
 
 # Render the menu bar item for every profile, with its animation frames
-snapshot-label file: build
-    "{{ bin }}" --snapshot-label "{{ file }}"
+snapshot-label file *args: build
+    "{{ bin }}" --snapshot-label "{{ file }}" {{ args }}
 
 # Redo the README's screenshot: made-up accounts, in English, without logos
 screenshot: build
     "{{ bin }}" --snapshot screenshot.png --sample --lang en
+
+# Redo the README's picture of the menu bar item: made-up profiles, in English
+menubar: build
+    "{{ bin }}" --snapshot-label menubar.png --sample --lang en
 
 # Print a version's release notes, its section of CHANGELOG.md; without one, what is unreleased
 notes version="Unreleased":
