@@ -25,6 +25,7 @@ mkdir -p $app/Contents/MacOS $app/Contents/Resources/{en,pl}.lproj
 cp $src/Info.plist $app/Contents/Info.plist
 cp $src/assets/AppIcon.icns $app/Contents/Resources/AppIcon.icns  # drawn by scripts/icon.swift
 cp "$(swift build $flags --show-bin-path)/Twinkle" $app/Contents/MacOS/Twinkle
-codesign --force --sign - $app
+# The hardened runtime keeps other programs from loading their code into Twinkle.
+codesign --force --options runtime --sign - $app
 
 echo "Built $app"

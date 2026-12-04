@@ -11,6 +11,33 @@ import Testing
     #expect(words("pro") == "Pro")
   }
 
+  // MARK: Numbers no limit can have, which must not crash what draws them
+
+  @Test(arguments: [(1e300, 999.0), (-1e300, 0.0), (104.0, 104.0)])
+  func aPercentageIsKeptWithinBounds(read: Double, shown: Double) {
+    #expect(UsageWindow(label: "5h", percent: read).percent == shown)
+    #expect(UsageWindow(minutes: 300, percent: read, resetsAt: Date().addingTimeInterval(60)).percent == shown)
+  }
+
+  @Test(arguments: [Int.max, Int.min, -300])
+  func anImpossibleWindowLengthIsTreatedAsUnknown(minutes: Int) {
+    let window = UsageWindow(minutes: minutes, percent: 5, resetsAt: nil)
+    #expect(window.length == nil)
+    #expect(window.label == "0h")
+  }
+
+  @Test func aResetTimeYearsAwayIsTreatedAsUnknown() {
+    let far = Date(timeIntervalSince1970: 1e300)
+    for window in [
+      UsageWindow(minutes: 300, percent: 5, resetsAt: far),
+      UsageWindow(label: "5h", percent: 5, resetsAt: far, length: 18000),
+    ] {
+      #expect(window.resetsAt == nil)
+      #expect(window.timeLeft() == nil)
+      #expect(window.percent == 5)
+    }
+  }
+
   // MARK: Claude
 
   @Test func claudeAccountReadsEmailAndPlan() {

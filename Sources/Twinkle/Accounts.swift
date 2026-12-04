@@ -2,6 +2,16 @@
 
 import AppKit
 
+// The numbers come from files, so they can be anything; some would crash what draws them.
+
+/// A percentage kept to what can be shown. Above 100 is kept: a limit can be overrun.
+private func bounded(percent: Double) -> Double { min(max(percent, 0), 999) }
+
+/// A reset time, unless it is further off than any limit's window could reach.
+private func plausible(reset: Date?) -> Date? {
+  reset.flatMap { $0.timeIntervalSinceNow < 366 * 86400 ? $0 : nil }
+}
+
 struct UsageWindow {
   let label: String
   let percent: Double
@@ -22,11 +32,12 @@ struct UsageWindow {
 
   /// A Codex rate limit window. One that has reset since it was read is empty again.
   init(minutes: Int, percent: Double, resetsAt: Date?) {
+    let minutes = (0...366 * 24 * 60).contains(minutes) ? minutes : 0
     label = minutes == 300 ? "5h" : minutes == 10080 ? "Week" : "\(minutes / 60)h"
     length = minutes > 0 ? TimeInterval(minutes * 60) : nil
     if let resetsAt, resetsAt > Date() {
-      self.percent = percent
-      self.resetsAt = resetsAt
+      self.percent = bounded(percent: percent)
+      self.resetsAt = plausible(reset: resetsAt)
       hasReset = false
     } else {
       self.percent = 0
@@ -37,9 +48,9 @@ struct UsageWindow {
 
   init(label: String, percent: Double, resetsAt: Date? = nil, length: TimeInterval? = nil, model: String? = nil) {
     self.label = label
-    self.percent = percent
+    self.percent = bounded(percent: percent)
     self.model = model
-    self.resetsAt = resetsAt
+    self.resetsAt = plausible(reset: resetsAt)
     self.length = length
     hasReset = false
   }

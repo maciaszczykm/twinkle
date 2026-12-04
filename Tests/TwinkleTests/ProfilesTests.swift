@@ -79,6 +79,17 @@ import Testing
     #expect(made.dataDir == "/somewhere/Library/Application Support/Claude-Work")
   }
 
+  @Test func aNewProfilesFoldersAreForTheirOwnerAlone() throws {
+    let scratch = Scratch()
+    let claude = apps.first { $0.kind == .claude }!
+    let made = profile(named: "work", of: claude, in: scratch.path)
+    try createFolders(of: made)
+    for directory in [made.configDir, made.dataDir] {
+      let mode = try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int
+      #expect(mode == 0o700)
+    }
+  }
+
   @Test func theEnvironmentNamesTheProfilesFolders() {
     let claude = apps.first { $0.kind == .claude }!
     let codex = apps.first { $0.kind == .codex }!
