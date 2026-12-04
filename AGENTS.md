@@ -13,6 +13,7 @@ it does and where its data comes from.
   - `Accounts.swift`: email, plan and usage, read from the apps' local files.
   - `PanelModel.swift`: rows, favourites, settings, and the things being created or deleted.
   - `Palette.swift`, `RowView.swift`, `PanelForms.swift`, `PanelView.swift`: the panel's views.
+  - `Settings.swift`: carries settings over from the identifier used before 1.1.
   - `ViewState.swift`: `@ViewState`, used in views where SwiftUI code would use `@State`. That
     one is a macro whose plugin comes only with Xcode, so it does not build here.
   - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
@@ -28,8 +29,8 @@ it does and where its data comes from.
   builds the app; on a push to `main` it also installs the released version and `main` with
   Homebrew.
 - `Formula/twinkle.rb`: the Homebrew formula; see Releasing.
-- `build.sh`: `./build.sh <folder>` runs `swift build`, wraps the binary into `Twinkle.app` in that
-  folder and signs it ad hoc. Command Line Tools are enough; there is no Xcode project, though
+- `build.sh`: `./build.sh <folder> [--universal]` runs `swift build`, wraps the binary into
+  `Twinkle.app` in that folder and signs it ad hoc; `--universal` builds for Intel as well. Command Line Tools are enough; there is no Xcode project, though
   Xcode can open the folder as a package.
 - `screenshot.png`: the panel picture shown in `README.md`.
 

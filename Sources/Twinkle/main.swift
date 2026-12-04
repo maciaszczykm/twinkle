@@ -8,6 +8,8 @@
 
 import AppKit
 
+carryOverSettings()
+
 // The same binary is the `twinkle` command and has a few checks for the terminal. Each of these
 // leaves if the arguments were for it, and returns if not.
 runCommandLine()

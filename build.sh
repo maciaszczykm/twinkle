@@ -1,11 +1,12 @@
 #!/bin/zsh
-# Build Twinkle.app into a folder: ./build.sh <folder>
+# Build Twinkle.app into a folder: ./build.sh <folder> [--universal]
+# --universal builds for Apple silicon and Intel both, as a release is; without it, for this Mac.
 # The Homebrew formula and the justfile's build recipe both call this. It touches nothing
 # outside that folder and its own .build.
 set -euo pipefail
 
-if (( $# != 1 )); then
-  echo "Usage: ./build.sh <folder>" >&2
+if (( $# < 1 || $# > 2 )) || [[ ${2:---universal} != --universal ]]; then
+  echo "Usage: ./build.sh <folder> [--universal]" >&2
   exit 1
 fi
 
@@ -14,14 +15,16 @@ app=$1/Twinkle.app
 
 # SwiftPM's own sandbox cannot start inside Homebrew's, and the package has nothing to keep in one:
 # no dependencies and no build plugins.
-swift build --package-path $src -c release --disable-sandbox
+flags=(--package-path $src -c release --disable-sandbox)
+(( $# == 2 )) && flags+=(--arch arm64 --arch x86_64)
+swift build $flags
 
 # The language folders are empty: the text is in Sources/Twinkle/Language.swift. They let macOS
 # offer both languages for the app.
 mkdir -p $app/Contents/MacOS $app/Contents/Resources/{en,pl}.lproj
 cp $src/Info.plist $app/Contents/Info.plist
 cp $src/AppIcon.icns $app/Contents/Resources/AppIcon.icns  # drawn by icon.swift
-cp "$(swift build --package-path $src -c release --disable-sandbox --show-bin-path)/Twinkle" $app/Contents/MacOS/Twinkle
+cp "$(swift build $flags --show-bin-path)/Twinkle" $app/Contents/MacOS/Twinkle
 codesign --force --sign - $app
 
 echo "Built $app"

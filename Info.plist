@@ -14,7 +14,7 @@
     <string>pl</string>
   </array>
   <key>CFBundleIdentifier</key>
-  <string>local.twinkle</string>
+  <string>io.github.maciaszczykm.twinkle</string>
   <key>CFBundleName</key>
   <string>Twinkle</string>
   <key>CFBundlePackageType</key>

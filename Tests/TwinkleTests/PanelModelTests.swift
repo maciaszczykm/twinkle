@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import Twinkle
@@ -47,5 +48,41 @@ import Testing
     let draft = ProfileDraft(name: "", apps: [])
     #expect(draft.problem == nil)
     #expect(!draft.ready)
+  }
+}
+
+@Suite struct SettingsTests {
+  @Test func settingsAreCarriedOverOnceAndNeverOverALaterChoice() {
+    let name = "twinkle-tests-" + UUID().uuidString
+    let former = "twinkle-tests-former-" + UUID().uuidString
+    let made = UserDefaults(suiteName: name)!
+    defer {
+      made.removePersistentDomain(forName: name)
+      made.removePersistentDomain(forName: former)
+    }
+    made.setPersistentDomain(["Favourites": ["Claude Work"], "Language": "pl"], forName: former)
+    made.set("en", forKey: "Language")  // chosen since
+
+    carryOverSettings(into: made, identifier: "io.example.twinkle", from: former)
+    #expect(made.stringArray(forKey: "Favourites") == ["Claude Work"])
+    #expect(made.string(forKey: "Language") == "en")
+
+    // A second start copies nothing, even a setting since removed.
+    made.removeObject(forKey: "Favourites")
+    carryOverSettings(into: made, identifier: "io.example.twinkle", from: former)
+    #expect(made.stringArray(forKey: "Favourites") == nil)
+  }
+
+  @Test func theCommandLineCarriesNothingOver() {
+    let name = "twinkle-tests-" + UUID().uuidString
+    let former = "twinkle-tests-former-" + UUID().uuidString
+    let made = UserDefaults(suiteName: name)!
+    defer {
+      made.removePersistentDomain(forName: name)
+      made.removePersistentDomain(forName: former)
+    }
+    made.setPersistentDomain(["Language": "pl"], forName: former)
+    carryOverSettings(into: made, identifier: nil, from: former)
+    #expect(made.string(forKey: "Language") == nil)
   }
 }
