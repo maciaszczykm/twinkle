@@ -20,7 +20,8 @@ it does and where its data comes from.
   - `Switcher.swift`: the app delegate: what it keeps and how it starts. Its behaviour is in
     extensions: `Switcher+FrontProfile.swift` (the menu bar label), `Switcher+Panel.swift`
     (showing and redrawing the panel), `Switcher+Keys.swift` and `Switcher+Actions.swift`.
-  - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion.
+  - `CommandLine.swift`: the `twinkle <profile> ...` commands and zsh completion. What the
+    arguments mean is worked out apart from acting on it, so that it can be tested.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
 - `Tests/TwinkleTests/`: the tests.
@@ -48,16 +49,17 @@ the installed release, so do not check a change with it.
   anything, and must pass.
 - `just test` runs the tests. Run them after any change to what they cover, and add one for new
   logic that reads files, checks names or picks wording.
-- `just snapshot <file.png> [--demo] [--logos] [--sample] [--lang pl|en] [--draft [name]]
+- `just snapshot <file.png> [--demo] [--logos] [--sample] [--dark] [--lang pl|en] [--draft [name]]
   [--settings] [--delete] [--hover <n>]` renders the panel: `--draft` shows the new profile form
   with that name typed, `--settings` the settings, `--delete` the delete confirmation, `--hover`
-  the nth row's buttons.
+  the nth row's buttons, `--dark` a dark backdrop in place of the grey one.
 - `just snapshot-label <file.png>` renders the menu bar item and its animation frames.
 - `just list` prints the accounts as read.
 
 The tests live in `Tests/TwinkleTests/` and use Swift Testing. They cover the parts with no
-screen: profile names and folders, reading accounts and usage from files, favourites order, the
-new profile form's typing rules, and the Polish text. Tests that depend on the interface's
+screen: profile names and folders, reading accounts and usage from files, asking Codex for its
+limits (from a stand-in script), what the command line makes of its arguments, favourites order,
+the new profile form's typing rules, and the Polish text. Tests that depend on the interface's
 language belong in `LanguageTests`, which runs one test at a time because the language is one
 value for the whole process. Nothing in the tests reads the real profile folders.
 

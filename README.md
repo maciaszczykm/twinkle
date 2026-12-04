@@ -22,6 +22,9 @@ desktop apps, such as a personal one and a work one.
 Each profile is its own copy of the app's folders, so sign-ins, history and settings stay
 apart. The default profile is the app as installed.
 
+`twinkle work claude` runs Claude Code as the Work profile. If an app has no profile of that
+name, its own command is refused instead of running as the default account.
+
 ## Requirements
 
 - macOS 14 or later
@@ -84,6 +87,7 @@ twinkle <profile> <command> [<argument>...]   run a command as a profile
 twinkle <profile> -a claude|codex             bring the profile's desktop app to the front, or start it
 twinkle profiles                              list the profiles
 twinkle shell-init                            print zsh completion
+twinkle --help | -h | --version               print these forms, or the version
 ```
 
 For completion, add this to `.zshrc` after `compinit`:
@@ -101,7 +105,7 @@ written in it.
 - **Claude:** email and plan from Claude's account file, usage from the desktop app's last
   saved reading. That reading has no reset times and only changes while the app is running.
 - **Codex:** email and plan from Codex's sign-in file, limits by asking your own installed
-  `codex` for them, every 10 minutes and when the panel opens.
+  `codex` for them, when Twinkle starts and when the panel opens.
 
 ## Profiles on disk
 
@@ -110,7 +114,8 @@ written in it.
 | Claude | `~/.claude-<name>` | `~/Library/Application Support/Claude-<Name>` |
 | Codex | `~/.codex-<name>` | `~/Library/Application Support/Codex-<Name>` |
 
-Deleting a profile moves its folders to the Trash.
+A name is lowercase letters, numbers and hyphens, up to 32 characters; it starts with a letter
+and does not end with a hyphen. Deleting a profile moves its folders to the Trash.
 
 ## Names and logos
 

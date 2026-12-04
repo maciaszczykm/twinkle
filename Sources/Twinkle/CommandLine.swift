@@ -10,15 +10,6 @@ import AppKit
 
 let appNames = apps.map { $0.name.lowercased() }
 
-/// Every profile's name, the default one first.
-var profileNames: [String] {
-  var names: [String] = []
-  for app in apps where isAvailable(app) {
-    for profile in profiles(of: app) where !names.contains(profile.name) { names.append(profile.name) }
-  }
-  return names
-}
-
 /// Completion for zsh: profiles first, then `-a` with an app, or any command with its own completion.
 let shellInit = """
   _twinkle() {
@@ -83,6 +74,7 @@ func parseCommandLine(_ arguments: [String], world: [AppProfiles]) -> CommandLin
   default: break
   }
 
+  // Every profile's name, the default one first.
   var names: [String] = []
   for entry in world where entry.isAvailable {
     for profile in entry.profiles where !names.contains(profile.name) { names.append(profile.name) }
