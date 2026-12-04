@@ -8,6 +8,7 @@ released are listed under Unreleased.
 - A usage or window length out of any sensible range in the apps' files no longer crashes Twinkle.
 - New profiles' folders are readable by your user alone. Folders made before keep their permissions.
 - The app is built with the hardened runtime, so other programs cannot load code into it.
+- The app carries its license.
 - The settings show Twinkle's version, and that it is not affiliated with Anthropic or OpenAI.
 - Codex is told Twinkle's real version when asked for limits.
 

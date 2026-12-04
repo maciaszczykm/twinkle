@@ -161,4 +161,4 @@ setting off or get their permission first:
 
 ## License
 
-[MIT](LICENSE). The license covers Twinkle itself, not the names or logos of Claude and Codex.
+[MIT](LICENSE). Twinkle comes with no warranty; you use it at your own risk. The license covers Twinkle itself, not the names or logos of Claude and Codex.
