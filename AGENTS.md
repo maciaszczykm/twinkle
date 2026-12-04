@@ -1,0 +1,68 @@
+# Twinkle
+
+A macOS menu bar app that lists Claude and Codex desktop app profiles. See `README.md` for what
+it does and where its data comes from.
+
+## Layout
+
+- `main.swift`: the whole app and the `twinkle` command line, in one file.
+- `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
+- `build.sh`: builds `~/Applications/Twinkle.app` with `swiftc` (Command Line Tools only, no
+  Xcode project), signs it ad hoc and links the `twinkle` command.
+- `screenshot.png`: the panel picture shown in `README.md`.
+
+## Build and check
+
+```bash
+./build.sh
+```
+
+After a build, restart the running app so it picks up the change:
+
+```bash
+pkill -f "Twinkle.app/Contents/MacOS"; open ~/Applications/Twinkle.app
+```
+
+There are no tests. Check the look from renders:
+
+- `twinkle --snapshot <file.png> [--demo] [--logos] [--sample] [--draft [name]] [--settings] [--delete] [--hover <n>]`
+  renders the panel; `--draft` shows the new profile form, with that name typed, `--settings` the
+  settings, `--delete` the delete confirmation, and `--hover` the nth row's buttons.
+- `twinkle --snapshot-label <file.png>` renders the menu bar item and its animation frames.
+- `twinkle --list` prints the accounts as read.
+
+## Keep the README and screenshot current
+
+Do both as part of any change, not as a follow-up:
+
+- **README.md:** update it whenever a change affects what it describes: features, requirements,
+  install steps, command line forms, data sources, profile folders, settings, or the names and
+  logos notice.
+- **screenshot.png:** regenerate it whenever the panel's look or content changes (layout, colours,
+  text, icons, rows, header, footer), then look at the result before finishing:
+
+  ```bash
+  ./build.sh && twinkle --snapshot "$PWD/screenshot.png" --sample --lang en
+  ```
+
+  Always use `--sample` and `--lang en`: without `--lang` the picture comes out in the Mac's
+  language. It swaps in made-up accounts (emails, plans, usage) and a profile called Work, so no real account
+  details are published. Never pass `--logos` for this picture: both companies ask that their logos
+  be used only with permission. If a change adds something personal to the panel (a name, an
+  organisation, a path), extend `--sample` to replace it too.
+
+## Languages
+
+The interface is in English and Polish, following the Mac unless one is picked in the settings;
+the command line is English only. Polish text lives in
+`polishText` in `main.swift`, keyed by the English text and looked up with `tr(...)`; sentences
+with a name in them are written out in both languages where they are built. Any new or changed
+interface text needs its Polish counterpart in the same change. Check both with
+`--snapshot ... --lang pl` and `--lang en`.
+
+## Rules
+
+- Account details come from local files only. Do not read sign-in tokens or call Anthropic's or
+  OpenAI's services for usage or identity.
+- The menu bar item always uses app names, never logos. Logos appear in the panel only behind the
+  "Show app logos" setting, which is off by default.

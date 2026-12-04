@@ -1,0 +1,89 @@
+# Twinkle
+
+A macOS menu bar app for people who use more than one account with the Claude and Codex
+desktop apps, such as a personal one and a work one.
+
+<img src="screenshot.png" width="328" alt="The Twinkle panel listing four accounts with their plans and usage">
+
+- Lists every profile of both apps, with the account's email, plan and usage limits.
+- Shows which profiles are running. Clicking one brings it to the front, or starts it. A running
+  profile's row turns from green to amber to red as its usage fills up.
+- Names the profile of the Claude or Codex window in front, right in the menu bar.
+- Creates profiles right in the panel (the plus button or ⌘N). Point at an account for its
+  buttons: favourite, quit while it is running, delete while it is not. The default profile
+  cannot be deleted.
+- Keeps your favourite accounts at the top of the list.
+- Runs terminal commands as a profile: `twinkle work claude`.
+- Speaks English and Polish. It follows your Mac's language unless you pick one in its settings
+  (the gear button).
+
+Each profile is its own copy of the app's folders, so sign-ins, history and settings stay
+apart. The default profile is the app as installed.
+
+## Requirements
+
+- macOS 14 or later
+- The Claude desktop app, the Codex desktop app, or their command line tools. An app that is
+  not installed is left out.
+- Xcode Command Line Tools, to build
+
+## Install
+
+```bash
+./build.sh
+```
+
+This builds `~/Applications/Twinkle.app` and links the `twinkle` command into Homebrew's `bin`
+folder. `icon.swift` redraws the app icon (`swift icon.swift`). The screenshot above is made
+with `twinkle --snapshot screenshot.png --sample --lang en`, which swaps in made-up accounts and a profile
+called Work.
+
+## Command line
+
+```
+twinkle <profile> <command> [<argument>...]   run a command as a profile
+twinkle <profile> -a claude|codex             bring the profile's desktop app to the front, or start it
+twinkle profiles                              list the profiles
+twinkle shell-init                            print zsh completion
+```
+
+For completion, add this to `.zshrc` after `compinit`:
+
+```zsh
+(( $+commands[twinkle] )) && eval "$(twinkle shell-init)"
+```
+
+## Where the data comes from
+
+Twinkle reads account details from files the apps keep on your Mac. It sends nothing anywhere
+and never signs in as you: the only thing it takes from a sign-in file is the email and plan
+written in it.
+
+- **Claude:** email and plan from Claude's account file, usage from the desktop app's last
+  saved reading. That reading has no reset times and only changes while the app is running.
+- **Codex:** email and plan from Codex's sign-in file, limits by asking your own installed
+  `codex` for them, every 10 minutes and when the panel opens.
+
+## Profiles on disk
+
+| | Config | App data |
+|---|---|---|
+| Claude | `~/.claude-<name>` | `~/Library/Application Support/Claude-<Name>` |
+| Codex | `~/.codex-<name>` | `~/Library/Application Support/Codex-<Name>` |
+
+Deleting a profile moves its folders to the Trash.
+
+## Names and logos
+
+Twinkle is an independent project. It is not made by, affiliated with, sponsored by or endorsed
+by Anthropic or OpenAI. Claude is a trademark of Anthropic, PBC. Codex, ChatGPT and OpenAI are
+trademarks of OpenAI. Their names are used here only to say which apps Twinkle works with.
+
+Twinkle contains none of their artwork. It refers to the apps by name: always in the menu bar,
+and by default in its panel. The **Show app logos** setting (gear button in the panel) instead shows
+the icons of the apps installed on your Mac in the panel, read from those apps at run time. Both companies ask that their logos be used only with their
+permission, so if you publish screenshots or anything else made with Twinkle, leave that
+setting off or get their permission first:
+
+- [Anthropic Trademark Guidelines](https://www.anthropic.com/legal/trademark-guidelines)
+- [OpenAI brand guidelines](https://openai.com/brand/)
