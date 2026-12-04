@@ -166,6 +166,9 @@ struct PanelView: View {
         LinearGradient(colors: [Color.white.opacity(0.16), Palette.border], startPoint: .top, endPoint: .center),
         lineWidth: 0.5)
     }
+    // Rows and bars look up their text themselves, and SwiftUI does not draw a view again while what it
+    // is given stays the same. A new language therefore builds them all anew.
+    .id(polish)
     .environment(\.colorScheme, .dark)
   }
 }

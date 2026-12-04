@@ -5,6 +5,9 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- Fixed: after the language was changed in the settings, the accounts stayed in the old one until the
+  panel was closed and opened again.
+- The language is picked in the settings as Auto, EN or PL.
 - The panel has a new layout. The account whose window is in front stands on a card above the
   others, outlined and tinted in the colour of its usage, with each limit written out. Where the reset
   time is known, a tick on the bar marks how much of the window has passed and a line says

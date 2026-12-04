@@ -146,11 +146,11 @@ struct SettingsView: View {
       HStack(spacing: 8) {
         Text(tr("Language")).font(.system(size: 13)).foregroundStyle(Palette.text)
         Spacer(minLength: 0)
-        // The languages are named in themselves, so that either can be found from the other.
+        // Each language's code stays the same in both, so that either can be found from the other.
         HStack(spacing: 2) {
           choice(tr("Auto"), language: nil)
-          choice("English", language: "en")
-          choice("Polski", language: "pl")
+          choice("EN", language: "en")
+          choice("PL", language: "pl")
         }
         .padding(2).background(Palette.lit, in: RoundedRectangle(cornerRadius: 8))
       }
