@@ -1,7 +1,6 @@
 # Twinkle's chores. Run `just` to list them.
 #
-# These work on a copy of the app built into .build/app, apart from an installed one. The
-# Homebrew formula does not use this file: it calls build.sh itself.
+# These work on a copy of the app built into .build/app, apart from an installed one.
 
 app := justfile_directory() / ".build/app/Twinkle.app"
 bin := app / "Contents/MacOS/Twinkle"
@@ -20,10 +19,10 @@ run: build
     sleep 1
     open "{{ app }}"
 
-# Quit this copy and go back to the one installed with Homebrew, if there is one
+# Quit this copy and go back to the installed one, if there is one
 stop:
     -pkill -f "{{ bin }}"
-    -brew services restart twinkle
+    -open /Applications/Twinkle.app
 
 # Run the tests; arguments go to `swift test`, such as: just test --filter Language
 test *args:
@@ -62,7 +61,7 @@ snapshot-label file: build
 screenshot: build
     "{{ bin }}" --snapshot screenshot.png --sample --lang en
 
-# Release a version, such as: just release 1.0.1. Sets it, tags it, points the formula at it, pushes.
+# Release a version, such as: just release 1.1.1. Sets it, dates its changelog section, tags it, pushes.
 release version: lint test
     #!/bin/zsh
     set -euo pipefail
@@ -70,14 +69,15 @@ release version: lint test
     [[ "$(git branch --show-current)" == main ]] || { echo "Release from main"; exit 1 }
     [[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash your changes first"; exit 1 }
     git rev-parse -q --verify "refs/tags/v{{ version }}" >/dev/null && { echo "v{{ version }} exists already"; exit 1 }
+    # The release's notes are what CHANGELOG.md lists under Unreleased.
+    awk '/^## /{on=($2=="Unreleased");next} on&&/[^[:space:]]/{found=1} END{exit !found}' CHANGELOG.md \
+      || { echo "CHANGELOG.md lists nothing under Unreleased"; exit 1 }
 
     # The version is the string on the line after its key.
     sed -i '' -e '/CFBundleShortVersionString/{' -e n -e 's|<string>.*</string>|<string>{{ version }}</string>|' -e '}' Info.plist
+    awk -v heading="## {{ version }} — $(date +%F)" '{ print } /^## Unreleased$/ { print ""; print heading }' CHANGELOG.md > CHANGELOG.new
+    command mv -f CHANGELOG.new CHANGELOG.md
     git commit -qam "Release {{ version }}"
     git tag -a "v{{ version }}" -m "Twinkle {{ version }}"
-
-    revision=$(git rev-parse HEAD)
-    sed -i '' -E -e 's|tag:      "v[^"]+"|tag:      "v{{ version }}"|' -e "s|revision: \"[0-9a-f]+\"|revision: \"$revision\"|" Formula/twinkle.rb
-    git commit -qam "Point the formula at {{ version }}"
     git push origin main "v{{ version }}"
-    echo "Released {{ version }}"
+    echo "Released {{ version }}. The Release workflow now builds the download and points the cask at it."

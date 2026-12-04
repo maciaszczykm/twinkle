@@ -51,8 +51,8 @@ jobs:
           codesign --verify "$app"
           "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
 
-      - name: Check the formula's style
-        run: brew style Formula/twinkle.rb
+      - name: Check the Homebrew files' style
+        run: brew style Casks/twinkle.rb Formula/twinkle.rb
 
   formula:
     name: Install with Homebrew

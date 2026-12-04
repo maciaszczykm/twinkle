@@ -1,0 +1,92 @@
+name: Release
+
+# A pushed version tag (`just release` makes one) becomes a GitHub release with the app built
+# for Apple silicon and Intel, and the Homebrew cask on main is pointed at that download.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          swift --version
+
+      - name: Read the version
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          built=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
+          [[ "$version" == "$built" ]] || { echo "Tag $GITHUB_REF_NAME, but Info.plist says $built"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build the app
+        run: |
+          ./build.sh "$RUNNER_TEMP/out" --universal
+          app="$RUNNER_TEMP/out/Twinkle.app"
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/Twinkle" | tee /dev/stderr | grep -q "x86_64" 
+          lipo -archs "$app/Contents/MacOS/Twinkle" | grep -q "arm64"
+          "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
+
+      # ditto keeps the signature and the app's layout intact, which zip does not promise.
+      - name: Zip it
+        run: |
+          zip="$RUNNER_TEMP/Twinkle-$VERSION.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/out/Twinkle.app" "$zip"
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+          echo "SHA=$(shasum -a 256 "$zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      # The notes are this version's section of the changelog.
+      - name: Write the notes
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { on = ($2 == v) ; next }
+            on { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [[ -n "$(tr -d '[:space:]' < "$RUNNER_TEMP/notes.md")" ]] || { echo "CHANGELOG.md has nothing for $VERSION"; exit 1; }
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Twinkle $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+
+      - name: Point the cask at it
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          sed -i '' -E -e "s|^  version \".*\"|  version \"$VERSION\"|" -e "s|^  sha256 \".*\"|  sha256 \"$SHA\"|" Casks/twinkle.rb
+          brew style Casks/twinkle.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Point the cask at $VERSION"
+
+      # Install it the way a user would, from the commit about to be pushed, before pushing it.
+      - name: Install the cask
+        run: |
+          brew tap maciaszczykm/twinkle "$GITHUB_WORKSPACE"
+          brew install --cask maciaszczykm/twinkle/twinkle
+          app=/Applications/Twinkle.app
+          [[ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")" == "$VERSION" ]]
+          codesign --verify --deep --strict "$app"
+          if xattr -p com.apple.quarantine "$app" 2>/dev/null; then echo "Still quarantined"; exit 1; fi
+          twinkle shell-init | grep -q _twinkle
+
+      - name: Push the cask
+        run: git push origin main

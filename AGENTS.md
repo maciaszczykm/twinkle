@@ -26,22 +26,24 @@ it does and where its data comes from.
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
-  builds the app; on a push to `main` it also installs the released version and `main` with
-  Homebrew.
-- `Formula/twinkle.rb`: the Homebrew formula; see Releasing.
+  builds the app.
+- `.github/workflows/release.yml`: on a version tag, publishes the release; see Releasing.
+- `Casks/twinkle.rb`: the Homebrew cask; see Releasing.
+- `CHANGELOG.md`: what changed in each version; see Releasing.
 - `build.sh`: `./build.sh <folder> [--universal]` runs `swift build`, wraps the binary into
-  `Twinkle.app` in that folder and signs it ad hoc; `--universal` builds for Intel as well. Command Line Tools are enough; there is no Xcode project, though
-  Xcode can open the folder as a package.
+  `Twinkle.app` in that folder and signs it ad hoc; `--universal` builds for Intel as well.
+  Command Line Tools are enough; there is no Xcode project, though Xcode can open the folder as
+  a package.
 - `screenshot.png`: the panel picture shown in `README.md`.
 
 ## Build and check
 
 The chores are recipes in the `justfile`; `just` lists them. They build a copy of the app into
-`.build/app` and use that copy, never the one installed with Homebrew: the `twinkle` on the PATH
-is the installed release, so do not check a change with it.
+`.build/app` and use that copy, never the one in `/Applications`: the `twinkle` on the PATH is
+the installed release, so do not check a change with it.
 
 - `just run` builds and opens this copy in place of the running Twinkle; `just stop` quits it and
-  restarts the installed one.
+  opens the installed one.
 - `just format` puts the Swift code in the project's style, set in `.swift-format`: two spaces,
   lines up to 120 characters. Run it before committing; `just lint` checks without changing
   anything, and must pass.
@@ -65,14 +67,20 @@ The panel and menu bar have no tests. Check their look from snapshots, and look 
 ## Releasing
 
 Twinkle is installed with Homebrew from this repository, which doubles as its tap:
-`Formula/twinkle.rb` builds a tagged version from source by running `./build.sh <prefix>`.
+`Casks/twinkle.rb` downloads a release's zip, puts `Twinkle.app` in `/Applications` and links
+the `twinkle` command. The app is signed ad hoc and not notarized, so the cask takes the
+quarantine mark off it; keep that step, or macOS will refuse to open the app.
 
-`just release <version>` releases one, from a clean `main`: it runs the linter and the tests, sets the version in
-`Info.plist`, commits and tags `v<version>`, points the formula at that tag and commit, commits
-again and pushes both. Release only when asked to.
+Every change a user would notice gets a line under Unreleased in `CHANGELOG.md`, in the same
+change. Those lines become the release's notes.
 
-The formula must keep working with the Command Line Tools alone, and `build.sh` must keep
-building into the folder it is given without touching anything outside it.
+`just release <version>` releases one, from a clean `main`: it runs the linter and the tests,
+sets the version in `Info.plist`, dates the Unreleased section of the changelog, commits, tags
+`v<version>` and pushes both. The Release workflow takes over from the tag: it builds the app
+for Apple silicon and Intel, publishes the GitHub release with the zip and the notes, sets the
+cask's `version` and `sha256`, installs that cask to check it, and pushes it to `main`. So
+`main` moves by one commit after a release: pull before the next change. Do not edit the cask's
+`version` or `sha256` by hand. Release only when asked to.
 
 ## Keep the README and screenshot current
 

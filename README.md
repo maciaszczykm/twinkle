@@ -27,7 +27,6 @@ apart. The default profile is the app as installed.
 - macOS 14 or later
 - The Claude desktop app, the Codex desktop app, or their command line tools. An app that is
   not installed is left out.
-- Xcode Command Line Tools, to build
 
 ## Install
 
@@ -38,24 +37,20 @@ brew tap maciaszczykm/twinkle https://github.com/maciaszczykm/twinkle
 ```
 
 ```bash
-brew install maciaszczykm/twinkle/twinkle
+brew install --cask maciaszczykm/twinkle/twinkle
 ```
 
-```bash
-brew services start twinkle
-```
+This puts Twinkle in your Applications folder, built for Apple silicon and Intel, and adds the
+`twinkle` command. Open it like any other app; to have it start with your Mac, turn on **Open at
+login** in its settings (the gear button). `brew upgrade` brings new versions.
 
-The last command opens Twinkle now and at every login. Homebrew builds it from source on your
-Mac, which takes about half a minute. To open it just once, without the service, use
-`open "$(brew --prefix)/opt/twinkle/Twinkle.app"`.
-
-When installed this way, start it at login with `brew services`, not with the **Open at login**
-switch in Twinkle's settings: the switch remembers the installed version's folder, which an
-upgrade replaces.
+Twinkle is not notarized by Apple, which a downloaded app normally has to be before macOS opens
+it. The cask takes the download's quarantine mark off so that it opens. If you would rather not
+rely on that, build it yourself:
 
 ## Build from source
 
-Without Homebrew, build the app into a folder of your choice:
+With the Xcode Command Line Tools, build the app into a folder of your choice:
 
 ```bash
 ./build.sh ~/Applications
@@ -77,12 +72,12 @@ one.
 | | |
 |---|---|
 | `just run` | Build, and open this copy in place of the running Twinkle |
-| `just stop` | Quit it and go back to the copy installed with Homebrew |
+| `just stop` | Quit it and go back to the installed copy |
 | `just test` | Run the tests |
 | `just format` | Put the Swift code in the project's style; `just lint` only checks it |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
 | `just screenshot` | Redo the screenshot above, with made-up accounts |
-| `just release <version>` | Tag a version and point the Homebrew formula at it |
+| `just release <version>` | Tag a version; GitHub then builds the download and updates the cask |
 
 `icon.swift` redraws the app icon (`swift icon.swift`).
 
