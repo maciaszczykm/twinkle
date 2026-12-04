@@ -90,6 +90,7 @@ one.
 | `just screenshot` | Redo the screenshot above, with made-up accounts |
 | `just snapshot-label <file.png> [--sample]` | Render the menu bar item to a picture, to check its look |
 | `just menubar` | Redo the menu bar picture above, with made-up profiles |
+| `just social` | Redo `social.png`, the picture GitHub shows for a shared link |
 | `just notes [version]` | Print a version's release notes from `CHANGELOG.md`; `just check-notes` checks every version has some |
 | `just release <version>` | Tag a version; GitHub then builds the download and updates the cask |
 

@@ -26,6 +26,7 @@ it does and where its data comes from.
     arguments mean is worked out apart from acting on it, so that it can be tested.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
+- `social.swift`: draws `social.png` (`just social`).
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
@@ -41,6 +42,7 @@ it does and where its data comes from.
   or published GitHub release has none. `just release`, the Release workflow and CI all use it.
 - `screenshot.png`: the panel picture shown in `README.md`.
 - `menubar.png`: the menu bar item's picture shown in `README.md`.
+- `social.png`: the repository's social preview, the picture shown when a link to it is shared.
 
 ## Build and check
 
@@ -103,7 +105,7 @@ workflow stops before publishing anything if it is missing. Do not edit the cask
 
 ## Keep the README and its pictures current
 
-Do all three as part of any change, not as a follow-up:
+Do all of these as part of any change, not as a follow-up:
 
 - **README.md:** update it whenever a change affects what it describes: features, requirements,
   install steps, command line forms, data sources, profile folders, settings, or the names and
@@ -124,6 +126,15 @@ Do all three as part of any change, not as a follow-up:
 - **menubar.png:** regenerate it with `just menubar` whenever the menu bar item's look changes,
   then look at the result. The recipe renders with `--sample --lang en`: made-up profiles, in
   English, and app names, never logos.
+- **social.png:** regenerate it with `just social` whenever `screenshot.png` or the app icon
+  changes, or what its text says is no longer true, then look at the result. GitHub does not read
+  it from the repository and has no API for setting it, so when it changes, tell the user to
+  upload it again: the repository's Settings, General, Social preview. It keeps the "Not
+  affiliated with Anthropic or OpenAI" line and has no logos of theirs.
+
+Wherever the app is described to the public (this picture, the GitHub description and topics,
+the README, posts), do not present it as a way to get around usage limits or anything else that
+might be against Anthropic's or OpenAI's terms of use: profiles keep work and personal apart.
 
 ## Pull requests
 
