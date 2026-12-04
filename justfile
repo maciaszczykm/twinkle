@@ -1,7 +1,7 @@
 # Twinkle's chores. Run `just` to list them.
 #
-# These work on a copy of the app built into .build/app, apart from one installed with Homebrew
-# or with ./build.sh. The Homebrew formula does not use this file: it calls build.sh itself.
+# These work on a copy of the app built into .build/app, apart from an installed one. The
+# Homebrew formula does not use this file: it calls build.sh itself.
 
 app := justfile_directory() / ".build/app/Twinkle.app"
 bin := app / "Contents/MacOS/Twinkle"

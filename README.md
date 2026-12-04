@@ -55,13 +55,18 @@ upgrade replaces.
 
 ## Build from source
 
+Without Homebrew, build the app into a folder of your choice:
+
 ```bash
-./build.sh
+./build.sh ~/Applications
 ```
 
-This builds the Swift package, wraps it into `~/Applications/Twinkle.app` and links the `twinkle`
-command into Homebrew's `bin` folder, unless a copy installed with Homebrew already has that
-link. `./build.sh <folder>` builds the app into another folder and links nothing.
+This builds the Swift package and wraps it into `Twinkle.app` there. For the `twinkle` command,
+link the app's binary into a folder on your `PATH`:
+
+```bash
+ln -s ~/Applications/Twinkle.app/Contents/MacOS/Twinkle /usr/local/bin/twinkle
+```
 
 ## Working on it
 

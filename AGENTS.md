@@ -24,9 +24,9 @@ it does and where its data comes from.
   builds the app; on a push to `main` it also installs the released version and `main` with
   Homebrew.
 - `Formula/twinkle.rb`: the Homebrew formula; see Releasing.
-- `build.sh`: runs `swift build`, wraps the binary into `~/Applications/Twinkle.app`, signs it ad
-  hoc and links the `twinkle` command. Command Line Tools are enough; there is no Xcode project,
-  though Xcode can open the folder as a package.
+- `build.sh`: `./build.sh <folder>` runs `swift build`, wraps the binary into `Twinkle.app` in that
+  folder and signs it ad hoc. Command Line Tools are enough; there is no Xcode project, though
+  Xcode can open the folder as a package.
 - `screenshot.png`: the panel picture shown in `README.md`.
 
 ## Build and check
