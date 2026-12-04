@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.3.0 — 2026-12-04
+
 - Claude accounts show when their 5-hour and weekly limits reset, with the pace tick and line on
   the card, and a model's own weekly limit as a further bar there. These come from the reading
   Claude Code keeps, so they show for profiles that use it.
