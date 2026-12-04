@@ -85,16 +85,17 @@ func claudeAccount(configFile: String, dataDir: String) -> Account {
   result.desktopSignedIn = readJSON("\(dataDir)/config.json")?["oauth:tokenCacheV2"] != nil
   guard let account = readJSON(configFile)?["oauthAccount"] as? [String: Any] else { return result }
   var plan = (account["organizationType"] as? String).map { words($0.replacingOccurrences(of: "claude_", with: "")) }
-  // The rate limit tier carries the Max multiplier, e.g. default_claude_max_5x.
-  if let tier = account["organizationRateLimitTier"] as? String,
-    let multiplier = tier.range(of: #"\d+x"#, options: .regularExpression)
-  {
-    plan = (plan ?? "") + " " + tier[multiplier]
-  }
   // The record the desktop app writes, when Claude Code itself is not signed in, has no
   // organisation type. A team seat still names its plan: team_standard.
   if plan == nil, let seat = (account["seatTier"] as? String)?.split(separator: "_").first {
     plan = words(String(seat))
+  }
+  // The rate limit tier carries the Max multiplier, e.g. default_claude_max_5x. It goes after
+  // whatever name was found, and stands alone when there is none.
+  if let tier = account["organizationRateLimitTier"] as? String,
+    let multiplier = tier.range(of: #"\d+x"#, options: .regularExpression)
+  {
+    plan = [plan, String(tier[multiplier])].compactMap { $0 }.joined(separator: " ")
   }
   result.email = account["emailAddress"] as? String
   result.plan = plan
@@ -157,13 +158,19 @@ func codexRateLimits(home: String) -> (limits: [String: Any], asOf: Date)? {
 
 var liveCodexUsage: [String: (windows: [UsageWindow], asOf: Date)] = [:]  // by CODEX_HOME, main thread only
 
-let codexBinary = apps.first { $0.kind == .codex }.flatMap(commandLineTool(of:))
+/// The Codex command line tool, looked up on each call so one installed while Twinkle runs is found.
+func codexBinary() -> String? {
+  apps.first { $0.kind == .codex }.flatMap(commandLineTool(of:))
+}
 
 /// Starts `codex app-server` for one profile, asks for its rate limits and stops it again.
-func fetchCodexUsage(home: String) -> [UsageWindow]? {
-  guard let codexBinary, FileManager.default.fileExists(atPath: "\(home)/auth.json") else { return nil }
+func fetchCodexUsage(home: String, binary: String? = codexBinary()) -> [UsageWindow]? {
+  guard let binary, FileManager.default.fileExists(atPath: "\(home)/auth.json") else { return nil }
+  // A Codex that exits at once (too old for `app-server`, a broken install) leaves nobody to
+  // read what is written to it; that write would end this app with SIGPIPE instead of failing.
+  signal(SIGPIPE, SIG_IGN)
   let process = Process()
-  process.executableURL = URL(fileURLWithPath: codexBinary)
+  process.executableURL = URL(fileURLWithPath: binary)
   process.arguments = ["app-server"]
   process.environment = ProcessInfo.processInfo.environment.merging(["CODEX_HOME": home]) { $1 }
   let input = Pipe()
@@ -171,8 +178,18 @@ func fetchCodexUsage(home: String) -> [UsageWindow]? {
   process.standardInput = input
   process.standardOutput = output
   process.standardError = FileHandle.nullDevice
-  guard (try? process.run()) != nil else { return nil }
-  defer { if process.isRunning { process.terminate() } }
+  guard (try? process.run()) != nil else {
+    for end in [input.fileHandleForReading, input.fileHandleForWriting] { try? end.close() }
+    for end in [output.fileHandleForReading, output.fileHandleForWriting] { try? end.close() }
+    return nil
+  }
+  // Whatever way this returns: stop Codex, collect it so it is no zombie, and close every pipe end.
+  defer {
+    if process.isRunning { process.terminate() }
+    process.waitUntilExit()
+    for end in [input.fileHandleForReading, input.fileHandleForWriting] { try? end.close() }
+    for end in [output.fileHandleForReading, output.fileHandleForWriting] { try? end.close() }
+  }
   DispatchQueue.global().asyncAfter(deadline: .now() + 15) { if process.isRunning { process.terminate() } }
 
   let requests = [
@@ -180,7 +197,8 @@ func fetchCodexUsage(home: String) -> [UsageWindow]? {
     #"{"method":"initialized"}"#,
     #"{"id":2,"method":"account/rateLimits/read"}"#,
   ]
-  input.fileHandleForWriting.write(Data((requests.joined(separator: "\n") + "\n").utf8))
+  guard (try? input.fileHandleForWriting.write(contentsOf: Data((requests.joined(separator: "\n") + "\n").utf8))) != nil
+  else { return nil }
 
   // Replies are one JSON object per line; read until ours arrives or Codex exits.
   var buffer = Data()

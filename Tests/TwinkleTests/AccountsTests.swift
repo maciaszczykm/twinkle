@@ -30,6 +30,20 @@ import Testing
     #expect(account.usage.isEmpty)
   }
 
+  @Test(
+    arguments: [
+      (["organizationType": "claude_max", "organizationRateLimitTier": "default_claude_max_5x"], "Max 5x"),
+      (["seatTier": "team_standard", "organizationRateLimitTier": "default_claude_max_5x"], "Team 5x"),
+      (["organizationRateLimitTier": "default_claude_max_20x"], "20x"),
+      (["organizationType": "claude_pro", "organizationRateLimitTier": "default_claude_pro"], "Pro"),
+      (["organizationType": "claude_team", "seatTier": "enterprise_x"], "Team"),
+    ] as [([String: String], String)])
+  func claudeAccountPlanWording(fields: [String: String], plan: String) {
+    let scratch = Scratch()
+    let config = scratch.write(["oauthAccount": fields.merging(["emailAddress": "a@example.com"]) { $1 }], to: "c.json")
+    #expect(claudeAccount(configFile: config, dataDir: scratch.path).plan == plan)
+  }
+
   @Test func claudeAccountFallsBackToTheSeatForItsPlan() {
     let scratch = Scratch()
     let config = scratch.write(
@@ -110,6 +124,104 @@ import Testing
   @Test func codexAccountWithNoSignInIsSignedOut() {
     let scratch = Scratch()
     #expect(!codexAccount(home: scratch.path).signedIn)
+  }
+
+  /// A home folder that looks signed in, so the fetch gets as far as starting Codex.
+  func signedInHome(_ scratch: Scratch) -> String {
+    scratch.write(["tokens": [:]], to: "auth.json")
+    return scratch.path
+  }
+
+  @Test func fetchCodexUsageSurvivesACodexThatExitsAtOnce() {
+    let scratch = Scratch()
+    // Writing to a process that has already gone must fail quietly, not end this one with SIGPIPE.
+    for _ in 0..<5 { #expect(fetchCodexUsage(home: signedInHome(scratch), binary: "/usr/bin/true") == nil) }
+  }
+
+  @Test func fetchCodexUsageWithoutASignInStartsNothing() {
+    let scratch = Scratch()
+    let marker = "\(scratch.path)/started"
+    let fake = scratch.path + "/codex"
+    try! "#!/bin/sh\ntouch '\(marker)'\n".write(toFile: fake, atomically: true, encoding: .utf8)
+    try! FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake)
+    #expect(fetchCodexUsage(home: scratch.path, binary: fake) == nil)
+    #expect(!FileManager.default.fileExists(atPath: marker))
+    #expect(fetchCodexUsage(home: scratch.path, binary: nil) == nil)
+  }
+
+  @Test func fetchCodexUsageReadsTheWindowsFromAFakeCodex() throws {
+    let scratch = Scratch()
+    let reset = Int(Date().addingTimeInterval(3600).timeIntervalSince1970)
+    let reply =
+      #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":12.5,"windowDurationMins":300,"resetsAt":\#(reset)},"#
+      + #""secondary":{"usedPercent":40.0,"windowDurationMins":10080,"resetsAt":\#(reset)}}}}"#
+    let tools = Scratch()
+    let fake = tools.path + "/codex"
+    // Takes the three requests, then answers the last one.
+    try "#!/bin/sh\nread a; read b; read c\necho '\(reply)'\nsleep 5\n".write(
+      toFile: fake, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake)
+    let windows = try #require(fetchCodexUsage(home: signedInHome(scratch), binary: fake))
+    #expect(windows.map(\.label) == ["5h", "Week"])
+    #expect(windows.map(\.percent) == [12.5, 40])
+  }
+
+  // MARK: Codex session logs
+
+  @Test func newestFilesListsTheNewestFirstAndSkipsOtherFiles() throws {
+    let scratch = Scratch()
+    let fileManager = FileManager.default
+    for (day, names) in [("2026/12/03", ["a.jsonl", "b.jsonl", "notes.txt"]), ("2026/11/30", ["c.jsonl"])] {
+      try fileManager.createDirectory(atPath: "\(scratch.path)/sessions/\(day)", withIntermediateDirectories: true)
+      for name in names { fileManager.createFile(atPath: "\(scratch.path)/sessions/\(day)/\(name)", contents: Data()) }
+    }
+    let root = "\(scratch.path)/sessions"
+    let all = newestFiles(in: root, depth: 3, limit: 10).map { String($0.dropFirst(root.count + 1)) }
+    #expect(all == ["2026/12/03/b.jsonl", "2026/12/03/a.jsonl", "2026/11/30/c.jsonl"])
+    #expect(newestFiles(in: root, depth: 3, limit: 2).count == 2)
+    #expect(newestFiles(in: root, depth: 3, limit: 2).first == "\(root)/2026/12/03/b.jsonl")
+  }
+
+  /// Writes a Codex session log, one JSON line each, and returns the home folder.
+  func sessionHome(_ scratch: Scratch, lines: [String]) throws -> String {
+    let folder = "\(scratch.path)/sessions/2026/12/03"
+    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+    try (lines.joined(separator: "\n") + "\n").write(
+      toFile: "\(folder)/rollout.jsonl", atomically: true, encoding: .utf8)
+    return scratch.path
+  }
+
+  @Test func codexRateLimitsTakesTheLastOneLogged() throws {
+    let scratch = Scratch()
+    let home = try sessionHome(
+      scratch,
+      lines: [
+        #"{"rate_limits":{"primary":{"used_percent":10.0}}}"#,
+        #"{"type":"event_msg","payload":{"info":{},"rate_limits":{"primary":{"used_percent":55.0}}}}"#,
+        #"{"type":"other"}"#,
+      ])
+    let found = try #require(codexRateLimits(home: home))
+    #expect((found.limits["primary"] as? [String: Any])?["used_percent"] as? Double == 55)
+  }
+
+  @Test func codexRateLimitsIsNilWhenNothingWasLogged() throws {
+    let scratch = Scratch()
+    let home = try sessionHome(scratch, lines: [#"{"type":"other"}"#])
+    #expect(codexRateLimits(home: home) == nil)
+    #expect(codexRateLimits(home: "\(scratch.path)/missing") == nil)
+  }
+
+  @Test func codexAccountFallsBackToTheLoggedLimits() throws {
+    let scratch = Scratch()
+    let reset = Date().addingTimeInterval(3600).timeIntervalSince1970
+    let line =
+      #"{"payload":{"rate_limits":{"primary":{"used_percent":33.0,"window_minutes":300,"resets_at":\#(reset)},"#
+      + #""secondary":{"used_percent":8.0,"window_minutes":10080,"resets_at":\#(reset)}}}}"#
+    let home = try sessionHome(scratch, lines: [line])
+    let account = codexAccount(home: home)
+    #expect(account.usage.map(\.label) == ["5h", "Week"])
+    #expect(account.usage.map(\.percent) == [33, 8])
+    #expect(account.usageAsOf != nil)
   }
 
   // MARK: Usage windows
