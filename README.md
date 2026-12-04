@@ -59,16 +59,24 @@ upgrade replaces.
 
 This builds the Swift package, wraps it into `~/Applications/Twinkle.app` and links the `twinkle`
 command into Homebrew's `bin` folder, unless a copy installed with Homebrew already has that
-link. `./build.sh <folder>` builds the app into another folder and links nothing. `icon.swift`
-redraws the app icon (`swift icon.swift`). The screenshot above is made with
-`twinkle --snapshot screenshot.png --sample --lang en`, which swaps in made-up accounts and a
-profile called Work.
+link. `./build.sh <folder>` builds the app into another folder and links nothing.
 
-To run the tests:
+## Working on it
 
-```bash
-./test.sh
-```
+The chores are recipes in the `justfile`; [just](https://just.systems) runs them, and `just` on
+its own lists them. They use a copy of the app built into `.build/app`, apart from an installed
+one.
+
+| | |
+|---|---|
+| `just run` | Build, and open this copy in place of the running Twinkle |
+| `just stop` | Quit it and go back to the copy installed with Homebrew |
+| `just test` | Run the tests |
+| `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
+| `just screenshot` | Redo the screenshot above, with made-up accounts |
+| `just release <version>` | Tag a version and point the Homebrew formula at it |
+
+`icon.swift` redraws the app icon (`swift icon.swift`).
 
 ## Command line
 
