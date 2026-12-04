@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+
+jobs:
+  check:
+    name: Lint, test and build
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tests need Swift 6, and the style check should use the same formatter as at home,
+      # so take the newest released Xcode the runner has, not its default.
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          swift --version
+
+      - name: Install just
+        run: brew install just
+
+      - name: Check the code style
+        run: just lint
+
+      - name: Run the tests
+        run: just test
+
+      - name: Build the app
+        run: just build
+
+      - name: Check the built app
+        run: |
+          app=.build/app/Twinkle.app
+          codesign --verify "$app"
+          "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
+
+      - name: Check the formula's style
+        run: brew style Formula/twinkle.rb
+
+  formula:
+    name: Install with Homebrew
+    # The formula's --HEAD build clones main from GitHub, so it only says something about a push.
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tap this checkout
+        run: brew tap maciaszczykm/twinkle "$GITHUB_WORKSPACE"
+
+      - name: Install the released version
+        run: brew install maciaszczykm/twinkle/twinkle
+
+      - name: Test it
+        run: brew test maciaszczykm/twinkle/twinkle
+
+      - name: Install main
+        run: |
+          brew uninstall maciaszczykm/twinkle/twinkle
+          brew install --HEAD maciaszczykm/twinkle/twinkle
+          brew test maciaszczykm/twinkle/twinkle

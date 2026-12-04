@@ -20,6 +20,9 @@ it does and where its data comes from.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
+- `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
+  builds the app; on a push to `main` it also installs the released version and `main` with
+  Homebrew.
 - `Formula/twinkle.rb`: the Homebrew formula; see Releasing.
 - `build.sh`: runs `swift build`, wraps the binary into `~/Applications/Twinkle.app`, signs it ad
   hoc and links the `twinkle` command. Command Line Tools are enough; there is no Xcode project,

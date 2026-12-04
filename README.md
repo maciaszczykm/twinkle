@@ -1,5 +1,7 @@
 # Twinkle
 
+[![CI](https://github.com/maciaszczykm/twinkle/actions/workflows/ci.yml/badge.svg)](https://github.com/maciaszczykm/twinkle/actions/workflows/ci.yml)
+
 A macOS menu bar app for people who use more than one account with the Claude and Codex
 desktop apps, such as a personal one and a work one.
 
