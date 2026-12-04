@@ -26,7 +26,7 @@ struct Breathing: ViewModifier {
   func body(content: Content) -> some View {
     if on {
       content
-        .shadow(color: color.opacity(swollen ? 0.95 : 0.6), radius: swollen ? radius * 2 : radius)
+        .shadow(color: color.opacity(swollen ? 0.85 : 0.6), radius: swollen ? radius * 1.5 : radius)
         .onAppear {
           guard panelMoves else { return }
           withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { swollen = true }
