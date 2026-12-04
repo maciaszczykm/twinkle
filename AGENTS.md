@@ -170,6 +170,8 @@ changed interface text needs its Polish counterpart in the same change. Check bo
 ## Rules
 
 - Account details come from local files only. Do not read sign-in tokens or call Anthropic's or
-  OpenAI's services for usage or identity.
+  OpenAI's services for usage or identity. The one token read is Codex's `id_token`, decoded on
+  this Mac for the email and plan written in it. Codex limits are asked from the user's own
+  `codex`, which does the contacting.
 - The menu bar item always uses app names, never logos. Logos appear in the panel only behind the
   "Show app logos" setting, which is off by default.
