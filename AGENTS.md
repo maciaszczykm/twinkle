@@ -19,6 +19,7 @@ it does and where its data comes from.
   - `Snapshots.swift`: `--list`, `--snapshot` and `--snapshot-label`.
 - `icon.swift`: draws `AppIcon.icns` (`swift icon.swift`).
 - `Tests/TwinkleTests/`: the tests; `test.sh` runs them.
+- `Formula/twinkle.rb`: the Homebrew formula; see Releasing.
 - `build.sh`: runs `swift build`, wraps the binary into `~/Applications/Twinkle.app`, signs it ad
   hoc and links the `twinkle` command. Command Line Tools are enough; there is no Xcode project,
   though Xcode can open the folder as a package.
@@ -56,6 +57,20 @@ The panel and menu bar have no tests. Check their look from renders:
   settings, `--delete` the delete confirmation, and `--hover` the nth row's buttons.
 - `twinkle --snapshot-label <file.png>` renders the menu bar item and its animation frames.
 - `twinkle --list` prints the accounts as read.
+
+## Releasing
+
+Twinkle is installed with Homebrew from this repository, which doubles as its tap:
+`Formula/twinkle.rb` builds a tagged version from source by running `./build.sh <prefix>`. To
+release a version:
+
+1. Set it in `Info.plist` (`CFBundleShortVersionString`) and commit.
+2. Tag that commit `v<version>` and push the tag.
+3. Point `Formula/twinkle.rb` at the new tag and its commit (`git rev-parse v<version>^{}`),
+   commit and push.
+
+The formula must keep working with the Command Line Tools alone, and `build.sh` must keep
+building into the folder it is given without touching anything outside it.
 
 ## Keep the README and screenshot current
 

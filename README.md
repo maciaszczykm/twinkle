@@ -29,14 +29,40 @@ apart. The default profile is the app as installed.
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+```bash
+brew tap maciaszczykm/twinkle https://github.com/maciaszczykm/twinkle
+```
+
+```bash
+brew install twinkle
+```
+
+```bash
+brew services start twinkle
+```
+
+The last command opens Twinkle now and at every login. Homebrew builds it from source on your
+Mac, which takes about half a minute. To open it just once, without the service, use
+`open "$(brew --prefix)/opt/twinkle/Twinkle.app"`.
+
+When installed this way, start it at login with `brew services`, not with the **Open at login**
+switch in Twinkle's settings: the switch remembers the installed version's folder, which an
+upgrade replaces.
+
+## Build from source
+
 ```bash
 ./build.sh
 ```
 
 This builds the Swift package, wraps it into `~/Applications/Twinkle.app` and links the `twinkle`
-command into Homebrew's `bin` folder. `icon.swift` redraws the app icon (`swift icon.swift`). The screenshot above is made
-with `twinkle --snapshot screenshot.png --sample --lang en`, which swaps in made-up accounts and a profile
-called Work.
+command into Homebrew's `bin` folder, unless a copy installed with Homebrew already has that
+link. `./build.sh <folder>` builds the app into another folder and links nothing. `icon.swift`
+redraws the app icon (`swift icon.swift`). The screenshot above is made with
+`twinkle --snapshot screenshot.png --sample --lang en`, which swaps in made-up accounts and a
+profile called Work.
 
 To run the tests:
 
