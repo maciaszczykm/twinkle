@@ -8,17 +8,16 @@ struct IconButton: View {
   let symbol: String
   let help: String
   let action: () -> Void
-  // Declared without @State: its macro needs Xcode, and this builds with the command line tools alone.
-  private let hovered = State(initialValue: false)
+  @ViewState private var hovered = false
 
   var body: some View {
     Button(action: action) {
       Image(systemName: symbol)
-        .font(.system(size: 13)).foregroundStyle(hovered.wrappedValue ? Palette.text : Palette.muted)
+        .font(.system(size: 13)).foregroundStyle(hovered ? Palette.text : Palette.muted)
         .frame(width: 20, height: 20).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .onHover { hovered.wrappedValue = $0 }
+    .onHover { hovered = $0 }
     .help(help)
   }
 }

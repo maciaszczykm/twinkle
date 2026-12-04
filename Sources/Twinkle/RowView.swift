@@ -54,7 +54,7 @@ struct RowView: View {
   let icon: NSImage?
   let selected: Bool
   let actions: PanelActions
-  private let hovered: State<Bool>  // see IconButton for why this is not @State
+  @ViewState private var hovered: Bool
 
   // Settings are handed in, not read from here, so that a change to one redraws the row at once.
   let favourite: Bool
@@ -70,11 +70,11 @@ struct RowView: View {
     self.icon = icon
     self.selected = selected
     self.actions = actions
-    self.hovered = State(initialValue: hovered)
+    _hovered = ViewState(wrappedValue: hovered)
   }
 
   private var background: Color {
-    let lit = selected || hovered.wrappedValue
+    let lit = selected || hovered
     if row.running {
       return [
         [Palette.running, Palette.runningLit], [Palette.runningAmber, Palette.runningAmberLit],
@@ -173,7 +173,7 @@ struct RowView: View {
           }
         }
         .frame(width: BarView.width, alignment: .trailing)
-        .opacity(hovered.wrappedValue ? 0 : 1)  // the row's buttons take the usage's place
+        .opacity(hovered ? 0 : 1)  // the row's buttons take the usage's place
       }
       .padding(6)
       .background(background, in: RoundedRectangle(cornerRadius: 8))
@@ -185,9 +185,9 @@ struct RowView: View {
     // Beside the button, not inside it, so that their clicks are their own. They stand where
     // the usage is, which is hidden meanwhile.
     .overlay(alignment: .trailing) {
-      if hovered.wrappedValue { rowActions.padding(.trailing, 6) }
+      if hovered { rowActions.padding(.trailing, 6) }
     }
-    .onHover { hovered.wrappedValue = $0 }
+    .onHover { hovered = $0 }
   }
 
   /// What can be done to the row besides opening it, shown under the pointer: make it a
@@ -218,16 +218,16 @@ struct RowAction: View {
   let lit: Color
   let help: String
   let action: () -> Void
-  private let hovered = State(initialValue: false)
+  @ViewState private var hovered = false
 
   var body: some View {
     Button(action: action) {
       Image(systemName: symbol).font(.system(size: 13))
-        .foregroundStyle(hovered.wrappedValue ? lit : tint ?? Palette.key)
+        .foregroundStyle(hovered ? lit : tint ?? Palette.key)
         .frame(width: 24, height: 24).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .onHover { hovered.wrappedValue = $0 }
+    .onHover { hovered = $0 }
     .help(help)
   }
 }

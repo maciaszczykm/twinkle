@@ -13,6 +13,8 @@ it does and where its data comes from.
   - `Accounts.swift`: email, plan and usage, read from the apps' local files.
   - `PanelModel.swift`: rows, favourites, settings, and the things being created or deleted.
   - `Palette.swift`, `RowView.swift`, `PanelForms.swift`, `PanelView.swift`: the panel's views.
+  - `ViewState.swift`: `@ViewState`, used in views where SwiftUI code would use `@State`. That
+    one is a macro whose plugin comes only with Xcode, so it does not build here.
   - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
   - `Switcher.swift`: the app delegate: what it keeps and how it starts. Its behaviour is in
     extensions: `Switcher+FrontProfile.swift` (the menu bar label), `Switcher+Panel.swift`
