@@ -56,6 +56,12 @@ func runDebugCommands() {
       }
       // --sample swaps in made-up accounts and a profile called Work, for a picture that can be published.
       let sample = CommandLine.arguments.contains("--sample")
+      // Nothing of this Mac's own settings goes into such a picture either: names unless --logos
+      // asks for logos, no favourites, and the settings as they come.
+      if sample {
+        showLogosOverride = CommandLine.arguments.contains("--logos")
+        if !demo { favouritesOverride = [] }
+      }
       if sample {
         let hour: TimeInterval = 3600
         sections = sections.map { section in
@@ -108,7 +114,8 @@ func runDebugCommands() {
         content: PanelView(
           sections: sections, actions: PanelActions(), selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
           hoveredRow: snapshotHover ?? (demo ? sections.last?.rows.first?.id : nil), draft: snapshotDraft,
-          settings: CommandLine.arguments.contains("--settings") ? PanelSettings() : nil,
+          settings: !CommandLine.arguments.contains("--settings")
+            ? nil : sample ? PanelSettings(logos: showLogos, login: false, language: nil) : PanelSettings(),
           removal: snapshotRemoval
         )
         .padding(16).background(sample ? Color.clear : Color(white: dark ? 0.08 : 0.55)))
