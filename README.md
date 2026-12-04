@@ -33,8 +33,8 @@ apart. The default profile is the app as installed.
 ./build.sh
 ```
 
-This builds `~/Applications/Twinkle.app` and links the `twinkle` command into Homebrew's `bin`
-folder. `icon.swift` redraws the app icon (`swift icon.swift`). The screenshot above is made
+This builds the Swift package, wraps it into `~/Applications/Twinkle.app` and links the `twinkle`
+command into Homebrew's `bin` folder. `icon.swift` redraws the app icon (`swift icon.swift`). The screenshot above is made
 with `twinkle --snapshot screenshot.png --sample --lang en`, which swaps in made-up accounts and a profile
 called Work.
 
