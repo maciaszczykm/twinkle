@@ -42,17 +42,26 @@ func usageHelp(_ window: UsageWindow) -> String {
   return ["\(name) \(Int(window.percent.rounded()))%", window.caption].compactMap { $0 }.joined(separator: " · ")
 }
 
-/// A usage bar: a track, filled to the percentage in green, amber or red.
+/// A usage bar: a track, filled to the percentage in green, amber or red. It fills as the panel
+/// opens, `delay` after the first bar does, and a red one glows.
 struct UsageBar: View {
   let percent: Double
   let width: CGFloat
   var height: CGFloat = 4
+  var delay: Double = 0
+  @ViewState private var filled = !panelMoves
 
   var body: some View {
+    let level = Palette.level(percent)
     ZStack(alignment: .leading) {
       Capsule().fill(Color.white.opacity(0.12)).frame(width: width, height: height)
-      Capsule().fill([Palette.green, Palette.amber, Palette.red][Palette.level(percent)])
-        .frame(width: width * min(max(percent, 0), 100) / 100, height: height)
+      Capsule().fill(Palette.bar(level))
+        .frame(width: filled ? width * min(max(percent, 0), 100) / 100 : 0, height: height)
+        .modifier(Breathing(color: Palette.red, on: level == 2))
+    }
+    .onAppear {
+      guard !filled else { return }
+      withAnimation(.easeOut(duration: Opening.fill).delay(Opening.start + delay)) { filled = true }
     }
   }
 }
@@ -63,6 +72,7 @@ struct UsageBar: View {
 struct UsageColumn: View {
   let window: UsageWindow?
   var labelColor = Palette.label
+  var delay: Double = 0
   static let width: CGFloat = 58
 
   var body: some View {
@@ -75,7 +85,7 @@ struct UsageColumn: View {
           Text("\(Int(window.percent.rounded()))%").fontWeight(.medium).foregroundStyle(Palette.text)
         }
         .font(.system(size: 11.5)).monospacedDigit().lineLimit(1)
-        UsageBar(percent: window.percent, width: Self.width)
+        UsageBar(percent: window.percent, width: Self.width, delay: delay)
       }
     }
     .frame(width: Self.width, alignment: .trailing)
@@ -85,11 +95,14 @@ struct UsageColumn: View {
 
 /// One usage limit on the card: its name and reset time, the percentage, a bar as wide as the
 /// card, and how usage stands against time. A tick on the bar marks how much of the window has
-/// passed; it and the line below are left out when the reset time is not known.
+/// passed; it and the line below are left out when the reset time is not known. The tick lands
+/// once the bar has filled.
 struct PaceBar: View {
   let window: UsageWindow
   var labelColor = Palette.label
+  var delay: Double = 0
   private static let height: CGFloat = 6
+  @ViewState private var landed = !panelMoves
 
   var body: some View {
     // The bar's frame is as tall as its tick, so little more is needed around it.
@@ -104,10 +117,11 @@ struct PaceBar: View {
       .font(.system(size: 12))
       GeometryReader { space in
         ZStack(alignment: .leading) {
-          UsageBar(percent: window.percent, width: space.size.width, height: Self.height)
+          UsageBar(percent: window.percent, width: space.size.width, height: Self.height, delay: delay)
           if let passed = window.passed() {
             RoundedRectangle(cornerRadius: 1).fill(Palette.text).frame(width: 2, height: 12)
-              .offset(x: min(max(space.size.width * passed - 1, 0), space.size.width - 2))
+              .offset(x: min(max(space.size.width * passed - 1, 0), space.size.width - 2), y: landed ? 0 : -5)
+              .opacity(landed ? 1 : 0)
           }
         }
         .frame(height: 12)
@@ -118,6 +132,10 @@ struct PaceBar: View {
       }
     }
     .help(usageHelp(window))
+    .onAppear {
+      guard !landed else { return }
+      withAnimation(.easeOut(duration: 0.2).delay(Opening.start + delay + Opening.fill - 0.1)) { landed = true }
+    }
   }
 }
 
@@ -143,6 +161,7 @@ struct PlanChip: View {
 
 /// What stands at the start of an account: the app's logo with a dot on its corner while it is
 /// running, or, with logos off, the dot alone: filled while running, a hollow ring while not.
+/// A running dot gives off a light in its colour, which breathes.
 struct AppMark: View {
   let row: Row
   let icon: NSImage?
@@ -160,7 +179,7 @@ struct AppMark: View {
         if row.running {
           ZStack {
             Circle().fill(backdrop).frame(width: 10, height: 10)
-            Circle().fill(row.levelColor).frame(width: 7, height: 7)
+            Circle().fill(row.levelColor).frame(width: 7, height: 7).modifier(Breathing(color: row.levelColor))
           }
         }
       }
@@ -168,6 +187,8 @@ struct AppMark: View {
       Group {
         if row.running {
           Circle().fill(row.levelColor).frame(width: 7, height: 7)
+            .background { Circle().fill(row.levelColor.opacity(0.18)).frame(width: 13, height: 13) }
+            .modifier(Breathing(color: row.levelColor))
         } else {
           Circle().strokeBorder(Palette.muted.opacity(0.7), lineWidth: 1).frame(width: 7, height: 7)
         }
@@ -230,8 +251,9 @@ struct RowActions: View {
 }
 
 /// One account as a row: its mark, the profile and its plan over the email, and a column per
-/// usage limit. A running row is tinted by its usage. The less common actions appear under the
-/// pointer, where the usage is.
+/// usage limit. A running row is tinted by its usage, fading out towards its end. Under the
+/// pointer the row lights up and leans a little to the right, and the less common actions
+/// appear where the usage is.
 struct RowView: View {
   let row: Row
   let icon: NSImage?
@@ -244,12 +266,14 @@ struct RowView: View {
   let showLogos: Bool
 
   var columns = UsageColumns()  // the usage columns the panel shows
+  var delay: Double = 0  // how long after the panel's first bar this row's bars fill
 
   init(
     row: Row, icon: NSImage?, selected: Bool, favourite: Bool, showLogos: Bool, actions: PanelActions,
-    hovered: Bool = false, columns: UsageColumns = UsageColumns()
+    hovered: Bool = false, columns: UsageColumns = UsageColumns(), delay: Double = 0
   ) {
     self.columns = columns
+    self.delay = delay
     self.favourite = favourite
     self.showLogos = showLogos
     self.row = row
@@ -259,15 +283,24 @@ struct RowView: View {
     _hovered = ViewState(wrappedValue: hovered)
   }
 
-  private var background: Color {
-    let lit = selected || hovered
-    if row.running {
-      return [
-        [Palette.running, Palette.runningLit], [Palette.runningAmber, Palette.runningAmberLit],
-        [Palette.runningRed, Palette.runningRedLit],
-      ][row.level][lit ? 1 : 0]
+  private var lit: Bool { selected || hovered }
+
+  /// What a logo's dot is cut out with: close to the row's fill where the logo stands.
+  private var backdrop: Color {
+    row.running
+      ? [Palette.running, Palette.runningAmber, Palette.runningRed][row.level] : lit ? Palette.lit : Palette.panel
+  }
+
+  /// A running row's tint, a little brighter while lit; any other row is filled only while lit.
+  private var background: some View {
+    ZStack {
+      if row.running {
+        RoundedRectangle(cornerRadius: 8).fill(Palette.rowTint(row.level))
+        RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(lit ? 0.06 : 0))
+      } else {
+        RoundedRectangle(cornerRadius: 8).fill(Palette.lit.opacity(lit ? 1 : 0))
+      }
     }
-    return lit ? Palette.lit : Palette.panel
   }
 
   /// Secondary text, leaning towards a running row's tint.
@@ -278,7 +311,7 @@ struct RowView: View {
   var body: some View {
     Button(action: { actions.open(row) }) {
       HStack(spacing: 10) {
-        AppMark(row: row, icon: icon, showLogos: showLogos, size: 28, backdrop: background)
+        AppMark(row: row, icon: icon, showLogos: showLogos, size: 28, backdrop: backdrop)
         AccountText(
           row: row, favourite: favourite, showLogos: showLogos, secondary: secondary(Palette.muted),
           tint: row.running ? row.level : nil)
@@ -288,10 +321,13 @@ struct RowView: View {
           } else {
             HStack(spacing: 10) {
               if columns.short {
-                UsageColumn(window: row.account.usage.first { !$0.isWeek }, labelColor: secondary(Palette.label))
+                UsageColumn(
+                  window: row.account.usage.first { !$0.isWeek }, labelColor: secondary(Palette.label), delay: delay)
               }
               if columns.week {
-                UsageColumn(window: row.account.usage.first(where: \.isWeek), labelColor: secondary(Palette.label))
+                UsageColumn(
+                  window: row.account.usage.first(where: \.isWeek), labelColor: secondary(Palette.label),
+                  delay: delay + Opening.step)
               }
             }
           }
@@ -300,9 +336,11 @@ struct RowView: View {
         .frame(width: max(columns.width, UsageColumn.width), alignment: .trailing)
         .opacity(hovered ? 0 : 1)  // the row's buttons take the usage's place
       }
+      .offset(x: lit ? 2 : 0)
       .padding(.horizontal, 8).padding(.vertical, 7)
-      .background(background, in: RoundedRectangle(cornerRadius: 8))
+      .background { background }
       .contentShape(Rectangle())
+      .animation(panelMoves ? .easeOut(duration: 0.15) : nil, value: lit)
     }
     .buttonStyle(.plain)
     .disabled(!row.hasDesktopApp)
@@ -317,7 +355,8 @@ struct RowView: View {
 }
 
 /// The account whose window is in front, as a card above the rows: outlined in the colour of
-/// its usage and tinted the same way, with each limit written out and set against the time that has passed.
+/// its usage and tinted the same way, both fading towards the far corner, with each limit
+/// written out and set against the time that has passed.
 struct FrontCard: View {
   let row: Row
   let icon: NSImage?
@@ -341,12 +380,17 @@ struct FrontCard: View {
     _hovered = ViewState(wrappedValue: hovered)
   }
 
-  /// The card is tinted by the account's fullest limit, like a running row.
-  private var background: Color {
-    [
-      [Palette.running, Palette.runningLit], [Palette.runningAmber, Palette.runningAmberLit],
-      [Palette.runningRed, Palette.runningRedLit],
-    ][row.level][selected || hovered ? 1 : 0]
+  private var lit: Bool { selected || hovered }
+
+  /// What a logo's dot is cut out with: close to the card's fill where the logo stands.
+  private var backdrop: Color { [Palette.running, Palette.runningAmber, Palette.runningRed][row.level] }
+
+  /// The card is tinted by the account's fullest limit, like a running row, and brighter while lit.
+  private var background: some View {
+    ZStack {
+      RoundedRectangle(cornerRadius: 10).fill(Palette.cardTint(row.level))
+      RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(lit ? 0.05 : 0))
+    }
   }
 
   /// Secondary text, leaning towards the card's tint.
@@ -358,7 +402,7 @@ struct FrontCard: View {
     Button(action: { actions.open(row) }) {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 10) {
-          AppMark(row: row, icon: icon, showLogos: showLogos, size: 34, backdrop: background)
+          AppMark(row: row, icon: icon, showLogos: showLogos, size: 34, backdrop: backdrop)
           AccountText(
             row: row, favourite: favourite, showLogos: showLogos, nameSize: 15, nameWeight: .semibold,
             secondary: secondary, tint: row.level)
@@ -366,13 +410,16 @@ struct FrontCard: View {
         if !row.account.signedIn {
           Text(tr("Sign in")).font(.system(size: 11)).foregroundStyle(Palette.key)
         } else {
-          ForEach(row.account.usage, id: \.label) { PaceBar(window: $0, labelColor: secondary) }
+          ForEach(Array(row.account.usage.enumerated()), id: \.element.label) { entry in
+            PaceBar(window: entry.element, labelColor: secondary, delay: Double(entry.offset) * Opening.step)
+          }
         }
       }
       .padding(12)
-      .background(background, in: RoundedRectangle(cornerRadius: 10))
-      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(row.levelColor, lineWidth: 1) }
+      .background { background }
+      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.cardOutline(row.level), lineWidth: 1) }
       .contentShape(Rectangle())
+      .animation(panelMoves ? .easeOut(duration: 0.15) : nil, value: lit)
     }
     .buttonStyle(.plain)
     .disabled(!row.hasDesktopApp)
