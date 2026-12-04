@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.4.0 — 2026-12-04
+
 - A usage or window length out of any sensible range in the apps' files no longer crashes Twinkle.
 - New profiles' folders are readable by your user alone. Folders made before keep their permissions.
 - The app is built with the hardened runtime, so other programs cannot load code into it.
