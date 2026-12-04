@@ -225,7 +225,9 @@ func codexAccount(home: String) -> Account {
     account.usageAsOf = live.asOf
   } else if let (limits, asOf) = codexRateLimits(home: home) {
     for key in ["primary", "secondary"] {
-      guard let window = limits[key] as? [String: Any], let percent = window["used_percent"] as? Double else { continue }
+      guard let window = limits[key] as? [String: Any], let percent = window["used_percent"] as? Double else {
+        continue
+      }
       account.usage.append(
         UsageWindow(
           minutes: window["window_minutes"] as? Int ?? 0, percent: percent,

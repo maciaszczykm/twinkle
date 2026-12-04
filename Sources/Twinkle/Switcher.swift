@@ -175,7 +175,8 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
       monitors.append(monitor)
     }
     if let monitor = NSEvent.addLocalMonitorForEvents(
-      matching: [.keyDown], handler: { [weak self] event in
+      matching: [.keyDown],
+      handler: { [weak self] event in
         guard let self, event.window === self.window else { return event }
         return self.handleKey(event) ? nil : event
       })
@@ -357,7 +358,11 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   private func toggleDraftApp(_ app: TargetApp) {
     guard var draft else { return }
-    if let index = draft.apps.firstIndex(of: app.name) { draft.apps.remove(at: index) } else { draft.apps.append(app.name) }
+    if let index = draft.apps.firstIndex(of: app.name) {
+      draft.apps.remove(at: index)
+    } else {
+      draft.apps.append(app.name)
+    }
     draft.failure = nil
     self.draft = draft
     render()

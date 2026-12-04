@@ -38,6 +38,14 @@ test *args:
     fi
     swift test $flags {{ args }}
 
+# Rewrite the Swift code in the project's style (.swift-format)
+format:
+    swift format --in-place --recursive Sources Tests Package.swift icon.swift
+
+# Check that the Swift code is in that style, changing nothing
+lint:
+    swift format lint --strict --recursive Sources Tests Package.swift icon.swift
+
 # Print the accounts as the app reads them, without email addresses
 list: build
     "{{ bin }}" --list
@@ -55,7 +63,7 @@ screenshot: build
     "{{ bin }}" --snapshot screenshot.png --sample --lang en
 
 # Release a version, such as: just release 1.0.1. Sets it, tags it, points the formula at it, pushes.
-release version: test
+release version: lint test
     #!/bin/zsh
     set -euo pipefail
     [[ "{{ version }}" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "Give the version as 1.2.3"; exit 1 }

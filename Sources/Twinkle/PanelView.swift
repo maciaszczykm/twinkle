@@ -120,7 +120,8 @@ struct PanelView: View {
             action: actions.newProfile)
           IconButton(
             symbol: settings == nil || draft != nil ? "gearshape" : "xmark",
-            help: tr(settings == nil || draft != nil ? "Settings (⌘,)" : "Close Settings"), action: actions.showSettings)
+            help: tr(settings == nil || draft != nil ? "Settings (⌘,)" : "Close Settings"), action: actions.showSettings
+          )
           IconButton(symbol: "power", help: tr("Quit Twinkle"), action: actions.quit)
         }
       }

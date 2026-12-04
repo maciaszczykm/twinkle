@@ -42,7 +42,8 @@ func runDebugCommands() {
         let row = Row(
           id: first.id, app: first.app, profile: first.profile, account: account, running: first.running,
           hasDesktopApp: first.hasDesktopApp)
-        sections[0] = PanelSection(id: sections[0].id, icon: sections[0].icon, rows: [row] + sections[0].rows.dropFirst())
+        sections[0] = PanelSection(
+          id: sections[0].id, icon: sections[0].icon, rows: [row] + sections[0].rows.dropFirst())
       }
       // --delete asks whether to delete the last profile that is not the default one.
       var snapshotRemoval: Removal?
@@ -80,7 +81,8 @@ func runDebugCommands() {
               case .codex:
                 account.plan = personal ? "Plus" : "Business"
                 account.usage = [
-                  UsageWindow(minutes: 300, percent: personal ? 18 : 92, resetsAt: Date().addingTimeInterval(3.5 * hour)),
+                  UsageWindow(
+                    minutes: 300, percent: personal ? 18 : 92, resetsAt: Date().addingTimeInterval(3.5 * hour)),
                   UsageWindow(
                     minutes: 10080, percent: personal ? 61 : 12, resetsAt: Date().addingTimeInterval(4.5 * 24 * hour)),
                 ]
@@ -112,7 +114,8 @@ func runDebugCommands() {
       }
       let renderer = ImageRenderer(
         content: PanelView(
-          sections: sections, actions: PanelActions(), selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
+          sections: sections, actions: PanelActions(),
+          selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
           hoveredRow: snapshotHover ?? (demo ? sections.last?.rows.first?.id : nil), draft: snapshotDraft,
           settings: !CommandLine.arguments.contains("--settings")
             ? nil : sample ? PanelSettings(logos: showLogos, login: false, language: nil) : PanelSettings(),
@@ -134,7 +137,9 @@ func runDebugCommands() {
     let shown = apps.filter { desktopApp(of: $0) != nil }.flatMap { app in profiles(of: app).map { (app, $0) } }
     var items = shown.map { menuBarFrame(app: $0.0, profile: $0.1, progress: 1) }
     if let last = shown.last {
-      items += stride(from: 0.0, through: 1.0, by: 0.125).map { menuBarFrame(app: last.0, profile: last.1, progress: $0) }
+      items += stride(from: 0.0, through: 1.0, by: 0.125).map {
+        menuBarFrame(app: last.0, profile: last.1, progress: $0)
+      }
     }
     let rowHeight: CGFloat = 24
     let size = NSSize(width: 140, height: CGFloat(items.count) * rowHeight)
@@ -151,7 +156,8 @@ func runDebugCommands() {
       item.draw(in: NSRect(origin: NSPoint(x: 10, y: y), size: item.size))
     }
     NSGraphicsContext.restoreGraphicsState()
-    try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
+    try? bitmap.representation(using: .png, properties: [:])?.write(
+      to: URL(fileURLWithPath: CommandLine.arguments[flag + 1]))
     exit(0)
   }
 }

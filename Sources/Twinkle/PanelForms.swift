@@ -139,7 +139,9 @@ struct SettingsView: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(tr("Settings")).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.label)
         .padding(.bottom, 4)
-      toggle(tr("Show app logos"), note: tr("In this panel, in place of the apps' names"), on: settings.logos, action: actions.toggleLogos)
+      toggle(
+        tr("Show app logos"), note: tr("In this panel, in place of the apps' names"), on: settings.logos,
+        action: actions.toggleLogos)
       toggle(tr("Open at login"), note: nil, on: settings.login, action: actions.toggleLogin)
       HStack(spacing: 8) {
         Text(tr("Language")).font(.system(size: 13)).foregroundStyle(Palette.text)

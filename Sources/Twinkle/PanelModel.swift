@@ -111,7 +111,9 @@ struct ProfileDraft {
   var problem: String? {
     if let failure { return failure }
     if name.isEmpty { return nil }
-    if !isValidProfileName(name) { return polish ? "Nazwa \(title) jest zajęta. Wybierz inną." : "\(title) is taken. Pick another name." }
+    if !isValidProfileName(name) {
+      return polish ? "Nazwa \(title) jest zajęta. Wybierz inną." : "\(title) is taken. Pick another name."
+    }
     if chosen.isEmpty { return tr("Choose at least one app.") }
     if missing.isEmpty { return polish ? "Profil \(title) już istnieje." : "\(title) already exists." }
     return nil

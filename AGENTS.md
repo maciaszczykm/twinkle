@@ -34,6 +34,9 @@ is the installed release, so do not check a change with it.
 
 - `just run` builds and opens this copy in place of the running Twinkle; `just stop` quits it and
   restarts the installed one.
+- `just format` puts the Swift code in the project's style, set in `.swift-format`: two spaces,
+  lines up to 120 characters. Run it before committing; `just lint` checks without changing
+  anything, and must pass.
 - `just test` runs the tests. Run them after any change to what they cover, and add one for new
   logic that reads files, checks names or picks wording.
 - `just snapshot <file.png> [--demo] [--logos] [--sample] [--lang pl|en] [--draft [name]]
@@ -56,7 +59,7 @@ The panel and menu bar have no tests. Check their look from snapshots, and look 
 Twinkle is installed with Homebrew from this repository, which doubles as its tap:
 `Formula/twinkle.rb` builds a tagged version from source by running `./build.sh <prefix>`.
 
-`just release <version>` releases one, from a clean `main`: it runs the tests, sets the version in
+`just release <version>` releases one, from a clean `main`: it runs the linter and the tests, sets the version in
 `Info.plist`, commits and tags `v<version>`, points the formula at that tag and commit, commits
 again and pushes both. Release only when asked to.
 

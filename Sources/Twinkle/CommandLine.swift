@@ -57,14 +57,16 @@ func runCommandLine() {
 
   // Anything else that is not an option names a profile.
   if let name = arguments.first, !name.hasPrefix("-") {
-    let usage = "Usage: twinkle <profile> <command> [<argument>...] | twinkle <profile> -a \(appNames.joined(separator: "|"))"
+    let usage =
+      "Usage: twinkle <profile> <command> [<argument>...] | twinkle <profile> -a \(appNames.joined(separator: "|"))"
     guard profileNames.contains(name) else {
       fail("twinkle: no profile named \(name). Profiles: \(profileNames.joined(separator: ", "))\n\(usage)")
     }
     guard arguments.count > 1 else { fail(usage) }
 
     if arguments[1] == "-a" {
-      guard arguments.count == 3, let app = apps.first(where: { $0.name.lowercased() == arguments[2].lowercased() }) else {
+      guard arguments.count == 3, let app = apps.first(where: { $0.name.lowercased() == arguments[2].lowercased() })
+      else {
         fail(usage)
       }
       guard let profile = profiles(of: app).first(where: { $0.name == name }) else {

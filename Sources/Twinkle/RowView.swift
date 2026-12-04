@@ -199,7 +199,9 @@ struct RowView: View {
         help: tr(favourite ? "Remove from Favourites" : "Add to Favourites")
       ) { actions.toggleFavourite(row) }
       if row.running {
-        RowAction(symbol: "xmark.circle", tint: nil, lit: Palette.text, help: (polish ? "Zakończ " : "Quit ") + row.app.name) {
+        RowAction(
+          symbol: "xmark.circle", tint: nil, lit: Palette.text, help: (polish ? "Zakończ " : "Quit ") + row.app.name
+        ) {
           actions.quitInstance(row)
         }
       } else if !row.profile.isDefault {

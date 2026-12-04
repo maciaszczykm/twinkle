@@ -72,6 +72,7 @@ one.
 | `just run` | Build, and open this copy in place of the running Twinkle |
 | `just stop` | Quit it and go back to the copy installed with Homebrew |
 | `just test` | Run the tests |
+| `just format` | Put the Swift code in the project's style; `just lint` only checks it |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
 | `just screenshot` | Redo the screenshot above, with made-up accounts |
 | `just release <version>` | Tag a version and point the Homebrew formula at it |
