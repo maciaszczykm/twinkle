@@ -61,6 +61,14 @@ snapshot-label file: build
 screenshot: build
     "{{ bin }}" --snapshot screenshot.png --sample --lang en
 
+# Print a version's release notes, its section of CHANGELOG.md; without one, what is unreleased
+notes version="Unreleased":
+    @./notes.sh "{{ version }}"
+
+# Check that every tagged version has notes in CHANGELOG.md, and every GitHub release has some
+check-notes:
+    @./notes.sh --check
+
 # Release a version, such as: just release 1.1.1. Sets it, dates its changelog section, tags it, pushes.
 release version: lint test
     #!/bin/zsh
@@ -70,8 +78,9 @@ release version: lint test
     [[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash your changes first"; exit 1 }
     git rev-parse -q --verify "refs/tags/v{{ version }}" >/dev/null && { echo "v{{ version }} exists already"; exit 1 }
     # The release's notes are what CHANGELOG.md lists under Unreleased.
-    awk '/^## /{on=($2=="Unreleased");next} on&&/[^[:space:]]/{found=1} END{exit !found}' CHANGELOG.md \
-      || { echo "CHANGELOG.md lists nothing under Unreleased"; exit 1 }
+    ./notes.sh Unreleased >/dev/null
+    # And every earlier version still has its own.
+    ./notes.sh --check
 
     # The version is the string on the line after its key.
     sed -i '' -e '/CFBundleShortVersionString/{' -e n -e 's|<string>.*</string>|<string>{{ version }}</string>|' -e '}' Info.plist

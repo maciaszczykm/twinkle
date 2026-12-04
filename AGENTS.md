@@ -27,13 +27,16 @@ it does and where its data comes from.
 - `Tests/TwinkleTests/`: the tests.
 - `justfile`: the chores: build, run, test, snapshots, release.
 - `.github/workflows/ci.yml`: on every push and pull request, checks the style, runs the tests and
-  builds the app.
+  builds the app, and checks that every version has release notes.
 - `.github/workflows/release.yml`: on a version tag, publishes the release; see Releasing.
 - `CHANGELOG.md`: what changed in each version; see Releasing.
 - `build.sh`: `./build.sh <folder> [--universal]` runs `swift build`, wraps the binary into
   `Twinkle.app` in that folder and signs it ad hoc; `--universal` builds for Intel as well.
   Command Line Tools are enough; there is no Xcode project, though Xcode can open the folder as
   a package.
+- `notes.sh`: `./notes.sh <version>` prints that version's section of `CHANGELOG.md`, the
+  release's notes, and fails if there is none; `./notes.sh --check` fails if any tagged version
+  or published GitHub release has none. `just release`, the Release workflow and CI all use it.
 - `screenshot.png`: the panel picture shown in `README.md`.
 
 ## Build and check
@@ -75,6 +78,14 @@ quarantine mark off it; keep that step, or macOS will refuse to open the app.
 
 Every change a user would notice gets a line under Unreleased in `CHANGELOG.md`, in the same
 change. Those lines become the release's notes.
+
+No release goes out without notes. `just release` refuses when Unreleased is empty, the Release
+workflow reads the notes with `notes.sh` before it builds and stops if there are none, and CI's
+Release notes job runs `./notes.sh --check` (`just check-notes`) on every push and pull
+request: every version tag must keep its section in the changelog, and every published GitHub
+release must have a body. So do
+not delete or rename a released version's section, and do not make a release by hand without
+`--notes-file`. `just notes <version>` prints a version's notes.
 
 `just release <version>` releases one, from a clean `main`: it runs the linter and the tests,
 sets the version in `Info.plist`, dates the Unreleased section of the changelog, commits, tags

@@ -50,3 +50,20 @@ jobs:
           app=.build/app/Twinkle.app
           codesign --verify "$app"
           "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
+
+  # Every release's notes come from CHANGELOG.md, so a version that was tagged must keep its
+  # section there, and no published release may be left without notes.
+  notes:
+    name: Release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Check that every version has notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./notes.sh --check
