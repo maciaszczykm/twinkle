@@ -7,18 +7,21 @@ extension Switcher {
     showFrontProfile()
   }
 
-  /// Unfolds the app's and the profile's name next to the icon while one of its windows is the
-  /// front app, and folds it away otherwise.
-  func showFrontProfile() {
-    var active: (app: TargetApp, profile: Profile)?
-    if let frontApp = NSWorkspace.shared.frontmostApplication,
+  /// The profile whose Claude or Codex window is the front app, if one is.
+  func frontProfile() -> (app: TargetApp, profile: Profile)? {
+    guard let frontApp = NSWorkspace.shared.frontmostApplication,
       let app = apps.first(where: { $0.bundleID == frontApp.bundleIdentifier }),
       let profile = profiles(of: app).first(where: {
         runningInstance(of: app, profile: $0)?.processIdentifier == frontApp.processIdentifier
       })
-    {
-      active = (app, profile)
-    }
+    else { return nil }
+    return (app, profile)
+  }
+
+  /// Unfolds the app's and the profile's name next to the icon while one of its windows is the
+  /// front app, and folds it away otherwise.
+  func showFrontProfile() {
+    let active = frontProfile()
     // The last profile stays in `front` while it animates away.
     if let active { front = active }
     animateFront(to: active == nil ? 0 : 1)

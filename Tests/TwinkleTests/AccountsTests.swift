@@ -245,4 +245,23 @@ import Testing
     #expect(coming.percent == 88)
     #expect(coming.resetsAt != nil)
   }
+
+  @Test func aWindowWithAResetTimeKnowsHowMuchOfItHasPassed() {
+    let now = Date()
+    let fiveHours = UsageWindow(minutes: 300, percent: 18, resetsAt: now.addingTimeInterval(3 * 3600))
+    #expect(abs((fiveHours.passed(at: now) ?? 0) - 0.4) < 0.001)
+    #expect(fiveHours.aheadOfPace(at: now) == false)
+    let week = UsageWindow(minutes: 10080, percent: 61, resetsAt: now.addingTimeInterval(4 * 86400))
+    #expect(week.aheadOfPace(at: now) == true)
+    // A reset further away than the window is long counts as none of it passed.
+    let odd = UsageWindow(minutes: 300, percent: 5, resetsAt: now.addingTimeInterval(9 * 3600))
+    #expect(odd.passed(at: now) == 0)
+  }
+
+  @Test func aWindowWithoutAResetTimeHasNoPace() {
+    let saved = UsageWindow(label: "5h", percent: 42)
+    #expect(saved.passed() == nil)
+    #expect(saved.aheadOfPace() == nil)
+    #expect(saved.timeLeft() == nil)
+  }
 }

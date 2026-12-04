@@ -5,6 +5,15 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- The panel has a new layout. The account whose window is in front stands on a card above the
+  others, outlined and tinted in the colour of its usage, with each limit written out. Where the reset
+  time is known, a tick on the bar marks how much of the window has passed and a line says
+  whether usage is under or ahead of that pace.
+- Rows lead with the profile's name and show the plan in a chip, with the email underneath.
+  Usage stands in two labelled columns, 5h and Week; a column no listed account has a limit for
+  is left out.
+- The panel's header and the key hints in its footer are gone; the footer carries the Twinkle
+  name, whose sparkles twinkle under the pointer. The keys work as before.
 - Fixed: Twinkle could quit without a word when the installed `codex` exited as soon as it was
   asked for its limits.
 - `twinkle --help` and `twinkle --version` print the command's forms and its version. They used

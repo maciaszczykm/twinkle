@@ -16,6 +16,7 @@ enum Palette {
   static let muted = hex(0x7C7E8A)
   static let key = hex(0xC9CAD6)
   static let label = hex(0x8B8D9A)
+  static let chip = hex(0x4A4C57)  // the outline of a plan's chip
   static let lit = hex(0x24262E)  // a row under the pointer or picked with the keyboard
   // A running row is tinted by its highest usage: green, then amber, then red. Each has a
   // brighter shade for the row under the pointer, and a grey leaning its way for secondary text.
@@ -28,6 +29,10 @@ enum Palette {
   static let runningRed = hex(0x3F2125)
   static let runningRedLit = hex(0x4D292D)
   static let runningRedMuted = hex(0xAA9092)
+  // A plan's chip on a tinted row or card: its text, a soft shade of the tint.
+  static let runningKey = hex(0x86D3A0)
+  static let runningAmberKey = hex(0xE3C46A)
+  static let runningRedKey = hex(0xE89A9A)
 
   /// The colour for a usage percentage: green, amber from half, red from four fifths.
   static func level(_ percent: Double) -> Int { percent < 50 ? 0 : percent < 80 ? 1 : 2 }

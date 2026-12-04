@@ -25,7 +25,9 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var frontProgress: CGFloat = 0  // 0 while idle, 1 while a profile is shown
   var frontAnimation: Timer?
 
-  var rows: [Row] { listed(sections).map(\.row) }  // in the panel's order, for the arrow keys
+  var frontRow: String?  // the account in front when the panel opened, shown as its card
+
+  var rows: [Row] { listed(sections, front: frontRow).map(\.row) }  // in the panel's order, for the arrow keys
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     // Positions count from the right edge of the screen, so a large one puts the icon left of the

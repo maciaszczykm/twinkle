@@ -31,7 +31,7 @@ func runDebugCommands() {
     exit(0)
   }
 
-  // `--snapshot <file.png> [--dark] [--demo] [--sample] [--draft [name]] [--settings] [--delete] [--hover <n>]` renders the panel to an image, for checking its look without opening the menu.
+  // `--snapshot <file.png> [--dark] [--demo] [--sample] [--front <n>] [--draft [name]] [--settings] [--delete] [--hover <n>]` renders the panel to an image, for checking its look without opening the menu.
   if let flag = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > flag + 1 {
     MainActor.assumeIsolated {
       let dark = CommandLine.arguments.contains("--dark")
@@ -102,6 +102,21 @@ func runDebugCommands() {
             })
         }
       }
+      // --front <n> shows the nth account as the one in front, counted from 1 as listed without
+      // one; 0 shows none. Without it, --sample puts Codex's default profile there, or else the
+      // first running account.
+      var snapshotFront: String?
+      let plain = listed(sections).map(\.row)
+      if let at = CommandLine.arguments.firstIndex(of: "--front") {
+        if CommandLine.arguments.count > at + 1, let number = Int(CommandLine.arguments[at + 1]),
+          plain.indices.contains(number - 1)
+        {
+          snapshotFront = plain[number - 1].id
+        }
+      } else if sample {
+        snapshotFront =
+          (plain.first { $0.app.kind == .codex && $0.profile.isDefault } ?? plain.first(where: \.running))?.id
+      }
       if CommandLine.arguments.contains("--delete") {
         snapshotRemoval = listed(sections).map(\.row).last { !$0.profile.isDefault }.map(Removal.init)
         // The made-up profile has no folders; show the ones it would have, not the real profile's.
@@ -115,12 +130,12 @@ func runDebugCommands() {
       if let at = CommandLine.arguments.firstIndex(of: "--hover"), CommandLine.arguments.count > at + 1,
         let number = Int(CommandLine.arguments[at + 1])
       {
-        let rows = listed(sections).map(\.row)
+        let rows = listed(sections, front: snapshotFront).map(\.row)
         if rows.indices.contains(number - 1) { snapshotHover = rows[number - 1].id }
       }
       let renderer = ImageRenderer(
         content: PanelView(
-          sections: sections, actions: PanelActions(),
+          sections: sections, actions: PanelActions(), front: snapshotFront,
           selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
           hoveredRow: snapshotHover ?? (demo ? sections.last?.rows.first?.id : nil), draft: snapshotDraft,
           settings: !CommandLine.arguments.contains("--settings")

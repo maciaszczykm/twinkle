@@ -55,6 +55,9 @@ func cachedFlatIcon(forFile path: String) -> NSImage? {
   return icon
 }
 
+/// What a row is known by, such as "Claude Work": favourites are kept by it.
+func rowID(_ app: TargetApp, _ profile: Profile) -> String { "\(app.name) \(profile.name.capitalized)" }
+
 func loadSections() -> [PanelSection] {
   apps.compactMap { app in
     let url = desktopApp(of: app)
@@ -72,7 +75,7 @@ func loadSections() -> [PanelSection] {
           case .codex: codexAccount(home: profile.configDir)
           }
         return Row(
-          id: "\(app.name) \(profile.name.capitalized)", app: app, profile: profile, account: account,
+          id: rowID(app, profile), app: app, profile: profile, account: account,
           running: runningInstance(of: app, profile: profile) != nil, hasDesktopApp: url != nil)
       })
   }
@@ -100,10 +103,30 @@ var favourites: [String] {
   favouritesOverride ?? UserDefaults.standard.stringArray(forKey: favouritesKey) ?? []
 }
 
-/// Every row in the order the panel lists them: favourites first, each group in its usual order.
-func listed(_ sections: [PanelSection], starred: [String] = favourites) -> [(row: Row, icon: NSImage?)] {
+/// Every row in the order the panel lists them: the account in front, then favourites, then
+/// the rest, each group in its usual order.
+func listed(
+  _ sections: [PanelSection], starred: [String] = favourites, front: String? = nil
+) -> [(row: Row, icon: NSImage?)] {
   let all = sections.flatMap { section in section.rows.map { (row: $0, icon: section.icon) } }
-  return all.filter { starred.contains($0.row.id) } + all.filter { !starred.contains($0.row.id) }
+  let behind = all.filter { $0.row.id != front }
+  return all.filter { $0.row.id == front } + behind.filter { starred.contains($0.row.id) }
+    + behind.filter { !starred.contains($0.row.id) }
+}
+
+/// Which usage columns the rows get: the short limit's, such as 5 hours, and the week's.
+struct UsageColumns: Equatable {
+  var short = true
+  var week = true
+
+  /// The width they take in a row, with the gap between them.
+  var width: CGFloat { short && week ? 126 : short || week ? 58 : 0 }
+}
+
+/// A column is shown only when some row has that limit, so that none stands empty in every row.
+func usageColumns(_ rows: [Row]) -> UsageColumns {
+  let windows = rows.flatMap(\.account.usage)
+  return UsageColumns(short: windows.contains { !$0.isWeek }, week: windows.contains(where: \.isWeek))
 }
 
 /// A profile being created in the panel: the name typed so far and the apps it is for.

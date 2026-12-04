@@ -1,4 +1,5 @@
-// The panel: header, rows, the open form if any, and the footer.
+// The panel: the card of the account in front, the other accounts as rows, the open form if
+// any, and the footer.
 
 import AppKit
 import SwiftUI
@@ -22,23 +23,43 @@ struct IconButton: View {
   }
 }
 
-/// A key and what it does, for the footer.
-struct KeyHint: View {
-  let key: String
-  let does: String
+/// Twinkle's sparkles and name, for the footer. Under the pointer the sparkles twinkle once:
+/// the small one shrinks and comes back, as it does in the menu bar, while the pair swells and
+/// tilts a little. Nothing moves when Reduce Motion is on.
+struct TwinkleLogo: View {
+  @ViewState private var startedAt: Date? = nil  // set while the twinkle plays
+  private static let duration = 0.7
 
   var body: some View {
-    HStack(spacing: 4) {
-      Text(key).fontWeight(.medium).foregroundStyle(Palette.key)
-      Text(does).foregroundStyle(Palette.muted)
+    TimelineView(.animation(paused: startedAt == nil)) { context in
+      let played = startedAt.map { min(max(context.date.timeIntervalSince($0) / Self.duration, 0), 1) } ?? 0
+      let swell = sin(.pi * played)
+      HStack(alignment: .center, spacing: 5) {
+        // The menu bar's frames up to 0.7 are the small sparkle's whole twinkle.
+        Image(nsImage: menuBarFrame(app: nil, profile: nil, progress: 0.7 * played))
+          .renderingMode(.template).resizable().scaledToFit().frame(width: 14, height: 14)
+          .scaleEffect(1 + 0.18 * swell).rotationEffect(.degrees(14 * swell))
+        Text("Twinkle").font(.system(size: 13, weight: .medium))
+      }
     }
-    .font(.system(size: 11)).lineLimit(1).fixedSize()
+    .foregroundStyle(Palette.green)
+    .contentShape(Rectangle())
+    .onHover { inside in
+      guard inside, startedAt == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+      let start = Date()
+      startedAt = start
+      // It plays to its end even if the pointer leaves, then rests until the next visit.
+      DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration + 0.05) {
+        if startedAt == start { startedAt = nil }
+      }
+    }
   }
 }
 
 struct PanelView: View {
   let sections: [PanelSection]
   let actions: PanelActions
+  var front: String? = nil  // the account whose window is in front, shown as a card
   var selected: String? = nil  // the row picked with the keyboard
   var hoveredRow: String? = nil  // for snapshots
   var draft: ProfileDraft? = nil  // set while a new profile is being named
@@ -49,43 +70,49 @@ struct PanelView: View {
   var starred: [String] = favourites
   var logos: Bool = showLogos
 
-  private var rows: [(row: Row, icon: NSImage?)] { listed(sections, starred: starred) }
+  private var rows: [(row: Row, icon: NSImage?)] { listed(sections, starred: starred, front: front) }
 
-  private var summary: String {
-    let count = rows.count
-    let running = rows.filter(\.row.running).count
-    if polish {
-      // Polish has one form for 1, another for 2 to 4 (but not 12 to 14), and a third for the rest.
-      func few(_ number: Int) -> Bool { (2...4).contains(number % 10) && !(12...14).contains(number % 100) }
-      let accounts = count == 1 ? "konto" : few(count) ? "konta" : "kont"
-      return "\(count) \(accounts) · \(running) \(few(running) ? "działają" : "działa")"
+  /// The account in front, which gets the card, and the rest, which are rows.
+  private var card: (row: Row, icon: NSImage?)? { rows.first { $0.row.id == front } }
+  private var others: [(row: Row, icon: NSImage?)] { rows.filter { $0.row.id != front } }
+
+  /// A usage column no row has a limit for is left out.
+  private var columns: UsageColumns { usageColumns(others.map(\.row)) }
+
+  /// What stands over the rows: what they are, and which limit each usage column shows.
+  private var heading: some View {
+    HStack(spacing: 10) {
+      Text(tr(card == nil ? "Accounts" : "Switch to"))
+      Spacer(minLength: 0)
+      if columns.short { Text(tr("5h")).frame(width: UsageColumn.width, alignment: .trailing) }
+      if columns.week { Text(tr("Week")).frame(width: UsageColumn.width, alignment: .trailing) }
     }
-    return "\(count) \(count == 1 ? "account" : "accounts") · \(running) running"
+    .font(.system(size: 10.5, weight: .semibold)).tracking(0.5).textCase(.uppercase)
+    .foregroundStyle(Palette.label).lineLimit(1)
+    .padding(.horizontal, 8).padding(.top, card == nil ? 4 : 10).padding(.bottom, 4)
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        HStack(alignment: .center, spacing: 5) {
-          Image(nsImage: menuBarIcon()).renderingMode(.template).resizable().scaledToFit().frame(width: 15, height: 15)
-          Text("Twinkle").font(.system(size: 15, weight: .medium))
-        }
-        .foregroundStyle(Palette.green)
-        Spacer(minLength: 0)
-        Text(summary).font(.system(size: 11)).foregroundStyle(Palette.muted)
-      }
-      .padding(.horizontal, 6).padding(.top, 4).padding(.bottom, 8)
-
       if rows.isEmpty {
         Text(tr("Claude and Codex are not installed."))
           .font(.system(size: 12)).foregroundStyle(Palette.muted).padding(6)
       }
-      VStack(spacing: 2) {
-        ForEach(rows, id: \.row.id) { entry in
-          RowView(
-            row: entry.row, icon: entry.icon, selected: entry.row.id == selected,
-            favourite: starred.contains(entry.row.id), showLogos: logos, actions: actions,
-            hovered: entry.row.id == hoveredRow)
+      if let card {
+        FrontCard(
+          row: card.row, icon: card.icon, selected: card.row.id == selected,
+          favourite: starred.contains(card.row.id), showLogos: logos, actions: actions,
+          hovered: card.row.id == hoveredRow)
+      }
+      if !others.isEmpty {
+        heading
+        VStack(spacing: 2) {
+          ForEach(others, id: \.row.id) { entry in
+            RowView(
+              row: entry.row, icon: entry.icon, selected: entry.row.id == selected,
+              favourite: starred.contains(entry.row.id), showLogos: logos, actions: actions,
+              hovered: entry.row.id == hoveredRow, columns: columns)
+          }
         }
       }
 
@@ -101,17 +128,7 @@ struct PanelView: View {
         Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
       }
       HStack(spacing: 10) {
-        if removal != nil {
-          KeyHint(key: "esc", does: tr("cancel"))
-        } else if draft != nil {
-          KeyHint(key: "↩", does: tr("create"))
-          KeyHint(key: "esc", does: tr("cancel"))
-        } else {
-          // With the settings shown there is room for one hint more, not three.
-          if settings == nil { KeyHint(key: "↑↓", does: tr("move")) }
-          KeyHint(key: "↩", does: tr("open"))
-          if settings != nil { KeyHint(key: "esc", does: tr("close")) }
-        }
+        TwinkleLogo()
         Spacer(minLength: 0)
         HStack(spacing: 2) {
           IconButton(
@@ -127,7 +144,7 @@ struct PanelView: View {
       .padding(.leading, 6).padding(.trailing, 2).padding(.top, 6)
     }
     .padding(8)
-    .frame(width: 296)
+    .frame(width: 340)
     .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14))
     .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.border, lineWidth: 0.5) }
     .environment(\.colorScheme, .dark)

@@ -18,6 +18,8 @@ extension Switcher {
     guard let button = statusItem.button, let anchor = button.window else { return }
     if Date().timeIntervalSince(lastRefresh) > 60 { refreshCodexUsage() }
     sections = loadSections()
+    // Read once: the card stays put while the panel is open, whatever comes to the front meanwhile.
+    frontRow = frontProfile().map { rowID($0.app, $0.profile) }
     selected = nil
     draft = nil
     settingsShown = false
@@ -141,6 +143,7 @@ extension Switcher {
         confirmRemoval: { [weak self] in self?.deleteProfile() },
         cancelRemoval: { [weak self] in self?.cancelRemoval() },
         quit: { NSApp.terminate(nil) }),
-      selected: selected, draft: draft, settings: settingsShown ? PanelSettings() : nil, removal: removal)
+      front: frontRow, selected: selected, draft: draft, settings: settingsShown ? PanelSettings() : nil,
+      removal: removal)
   }
 }

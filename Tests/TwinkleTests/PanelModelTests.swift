@@ -22,6 +22,30 @@ import Testing
     #expect(listed(sections, starred: ["gone"]).map(\.row.id) == ["a", "b", "c", "d"])
   }
 
+  @Test func theAccountInFrontIsListedBeforeTheFavourites() {
+    let sections = [
+      PanelSection(id: "Claude", icon: nil, rows: [row("a"), row("b")]),
+      PanelSection(id: "Codex", icon: nil, rows: [row("c"), row("d")]),
+    ]
+    #expect(listed(sections, starred: ["d"], front: "c").map(\.row.id) == ["c", "d", "a", "b"])
+    #expect(listed(sections, starred: ["d"], front: "d").map(\.row.id) == ["d", "a", "b", "c"])
+    #expect(listed(sections, starred: [], front: "gone").map(\.row.id) == ["a", "b", "c", "d"])
+  }
+
+  @Test func aUsageColumnIsShownOnlyWhenSomeRowHasThatLimit() {
+    func row(_ windows: [UsageWindow]) -> Row {
+      Row(
+        id: "a", app: apps[0], profile: profile(named: "work", of: apps[0]), account: Account(usage: windows),
+        running: false, hasDesktopApp: true)
+    }
+    let short = UsageWindow(label: "5h", percent: 1)
+    let week = UsageWindow(label: "Week", percent: 1)
+    #expect(usageColumns([row([short, week]), row([week])]) == UsageColumns(short: true, week: true))
+    #expect(usageColumns([row([week]), row([])]) == UsageColumns(short: false, week: true))
+    #expect(usageColumns([row([short])]) == UsageColumns(short: true, week: false))
+    #expect(usageColumns([row([])]) == UsageColumns(short: false, week: false))
+  }
+
   @Test(arguments: [(0.0, 0), (49.9, 0), (50.0, 1), (79.9, 1), (80.0, 2), (100.0, 2)])
   func usageLevelTurnsAmberAtHalfAndRedAtFourFifths(percent: Double, level: Int) {
     #expect(Palette.level(percent) == level)
