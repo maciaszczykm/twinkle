@@ -5,6 +5,9 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- The Homebrew formula is gone; the cask replaces it. If you installed 1.0.0 with
+  `brew install`, run `brew uninstall --formula twinkle`, then install the cask.
+
 ## 1.1.0 — 2026-12-04
 
 - Twinkle now installs as a Homebrew cask, into the Applications folder, where it shows up like

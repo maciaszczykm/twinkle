@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build Twinkle.app into a folder: ./build.sh <folder> [--universal]
 # --universal builds for Apple silicon and Intel both, as a release is; without it, for this Mac.
-# The Homebrew formula and the justfile's build recipe both call this. It touches nothing
+# The justfile's build recipe and the Release workflow both call this. It touches nothing
 # outside that folder and its own .build.
 set -euo pipefail
 
@@ -13,7 +13,7 @@ fi
 src=${0:A:h}
 app=$1/Twinkle.app
 
-# SwiftPM's own sandbox cannot start inside Homebrew's, and the package has nothing to keep in one:
+# SwiftPM's own sandbox cannot start inside another one, and the package has nothing to keep in one:
 # no dependencies and no build plugins.
 flags=(--package-path $src -c release --disable-sandbox)
 (( $# == 2 )) && flags+=(--arch arm64 --arch x86_64)

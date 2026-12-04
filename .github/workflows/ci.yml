@@ -51,29 +51,5 @@ jobs:
           codesign --verify "$app"
           "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
 
-      - name: Check the Homebrew files' style
-        run: brew style Casks/twinkle.rb Formula/twinkle.rb
-
-  formula:
-    name: Install with Homebrew
-    # The formula's --HEAD build clones main from GitHub, so it only says something about a push.
-    if: github.event_name == 'push'
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Tap this checkout
-        run: brew tap maciaszczykm/twinkle "$GITHUB_WORKSPACE"
-
-      - name: Install the released version
-        run: brew install maciaszczykm/twinkle/twinkle
-
-      - name: Test it
-        run: brew test maciaszczykm/twinkle/twinkle
-
-      - name: Install main
-        run: |
-          brew uninstall maciaszczykm/twinkle/twinkle
-          brew install --HEAD maciaszczykm/twinkle/twinkle
-          brew test maciaszczykm/twinkle/twinkle
+      - name: Check the cask's style
+        run: brew style Casks/twinkle.rb
