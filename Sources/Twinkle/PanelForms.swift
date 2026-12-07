@@ -171,7 +171,7 @@ struct SettingsView: View {
     .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 2)
   }
 
-  /// A setting's name and its choices, the one picked lit: next to the name, or under it when
+  /// A setting's name and its choices, the one picked lit: next to the name, or under it, at the right, when
   /// `stacked`, for choices too long to fit beside it.
   private func picker(_ title: String, _ choices: [(String, Bool, () -> Void)], stacked: Bool = false) -> some View {
     let name = Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
@@ -191,8 +191,8 @@ struct SettingsView: View {
     .padding(2).background(Palette.lit, in: RoundedRectangle(cornerRadius: 8)).fixedSize()
     return Group {
       if stacked {
-        VStack(alignment: .leading, spacing: 6) {
-          name
+        VStack(alignment: .trailing, spacing: 6) {
+          name.frame(maxWidth: .infinity, alignment: .leading)
           buttons
         }
       } else {
