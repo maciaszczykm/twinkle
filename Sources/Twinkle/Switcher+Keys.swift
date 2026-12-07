@@ -16,8 +16,8 @@ extension Switcher {
     if draft != nil { return handleDraftKey(event) }
     let rows = self.rows
     switch event.keyCode {
-    case 53:  // escape puts the settings away first, then the panel
-      if settingsShown { showSettings() } else { hide() }
+    case 53:  // escape puts an open menu away first, then the settings, then the panel
+      if dropdown != nil { openDropdown(nil) } else if settingsShown { showSettings() } else { hide() }
     case 125, 126:  // down, up
       guard !rows.isEmpty else { return true }
       let down = event.keyCode == 125

@@ -220,6 +220,7 @@ struct PanelActions {
   var toggleShortcut: () -> Void = {}
   var toggleAskCodex: () -> Void = {}
   var setMenuBarProfile: (MenuBarProfile) -> Void = { _ in }
+  var openDropdown: (String?) -> Void = { _ in }  // opens a setting's menu by its id, or puts it away
   var setLanguage: (String?) -> Void = { _ in }
   var confirmRemoval: () -> Void = {}
   var cancelRemoval: () -> Void = {}
@@ -263,4 +264,5 @@ struct PanelSettings {
   var askCodex = Twinkle.askCodex
   var menuBar = menuBarProfile
   var language = pickedLanguage  // nil follows the Mac
+  var dropdown: String? = nil  // the id of the setting whose menu is open
 }

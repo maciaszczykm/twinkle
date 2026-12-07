@@ -36,6 +36,7 @@ extension Switcher {
   /// Shows the settings in the panel, or puts them away. They take the new profile form's place.
   func showSettings() {
     settingsShown = draft != nil || removal != nil || !settingsShown
+    dropdown = nil
     draft = nil
     removal = nil
     render()
@@ -162,6 +163,12 @@ extension Switcher {
       liveCodexUsage = [:]
       reload()
     }
+    render()
+  }
+
+  /// Opens the menu of a setting, by its id, or puts it away with nil.
+  func openDropdown(_ id: String?) {
+    dropdown = id
     render()
   }
 

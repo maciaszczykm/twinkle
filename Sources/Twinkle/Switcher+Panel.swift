@@ -23,6 +23,7 @@ extension Switcher {
     selected = nil
     draft = nil
     settingsShown = false
+    dropdown = nil
     removal = nil
 
     let hosting = NSHostingView(rootView: makePanelView())
@@ -154,11 +155,13 @@ extension Switcher {
         toggleShortcut: { [weak self] in self?.toggleShortcut() },
         toggleAskCodex: { [weak self] in self?.toggleAskCodex() },
         setMenuBarProfile: { [weak self] setting in self?.setMenuBarProfile(setting) },
+        openDropdown: { [weak self] id in self?.openDropdown(id) },
         setLanguage: { [weak self] language in self?.setLanguage(language) },
         confirmRemoval: { [weak self] in self?.deleteProfile() },
         cancelRemoval: { [weak self] in self?.cancelRemoval() },
         quit: { NSApp.terminate(nil) }),
-      front: frontRow, selected: selected, draft: draft, settings: settingsShown ? PanelSettings() : nil,
+      front: frontRow, selected: selected, draft: draft,
+      settings: settingsShown ? PanelSettings(dropdown: dropdown) : nil,
       removal: removal)
   }
 }

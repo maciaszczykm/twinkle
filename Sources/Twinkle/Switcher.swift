@@ -17,6 +17,7 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var selected: String?  // the row picked with the keyboard
   var draft: ProfileDraft?  // set while the panel shows the new profile form
   var settingsShown = false  // while the panel shows the settings
+  var dropdown: String?  // the id of the setting whose menu is open
   var removal: Removal?  // set while the panel asks whether to delete a profile
   var lastRefresh = Date.distantPast
   var lastClose = Date.distantPast

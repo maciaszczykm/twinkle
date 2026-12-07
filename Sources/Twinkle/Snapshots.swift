@@ -31,7 +31,7 @@ func runDebugCommands() {
     exit(0)
   }
 
-  // `--snapshot <file.png> [--dark] [--demo] [--sample] [--front <n>] [--draft [name]] [--settings] [--delete] [--hover <n>]` renders the panel to an image, for checking its look without opening the menu.
+  // `--snapshot <file.png> [--dark] [--demo] [--sample] [--front <n>] [--draft [name]] [--settings [--dropdown <id>]] [--delete] [--hover <n>]` renders the panel to an image, for checking its look without opening the menu.
   if let flag = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > flag + 1 {
     MainActor.assumeIsolated {
       let dark = CommandLine.arguments.contains("--dark")
@@ -139,6 +139,11 @@ func runDebugCommands() {
         let rows = listed(sections, front: snapshotFront).map(\.row)
         if rows.indices.contains(number - 1) { snapshotHover = rows[number - 1].id }
       }
+      // --dropdown <menubar|language> opens that setting's menu, with --settings.
+      var snapshotDropdown: String?
+      if let at = CommandLine.arguments.firstIndex(of: "--dropdown"), CommandLine.arguments.count > at + 1 {
+        snapshotDropdown = CommandLine.arguments[at + 1]
+      }
       stillPanel = true  // a picture shows the panel at rest
       let renderer = ImageRenderer(
         content: PanelView(
@@ -149,8 +154,9 @@ func runDebugCommands() {
             ? nil
             : sample
               ? PanelSettings(
-                logos: showLogos, login: false, shortcut: false, askCodex: true, menuBar: .always, language: nil)
-              : PanelSettings(),
+                logos: showLogos, login: false, shortcut: false, askCodex: true, menuBar: .always, language: nil,
+                dropdown: snapshotDropdown)
+              : PanelSettings(dropdown: snapshotDropdown),
           removal: snapshotRemoval
         )
         .padding(16).background(sample ? Color.clear : Color(white: dark ? 0.08 : 0.55)))

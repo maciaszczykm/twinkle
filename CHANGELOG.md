@@ -8,6 +8,8 @@ released are listed under Unreleased.
 - ⌃⌥T can open the panel from any app. Turn it on in the settings; it is off unless you do.
 - The settings choose which profiles the menu bar names: every one, all but the default, or
   none.
+- The language is picked from a menu in the settings, as Auto, English or Polski, in place of
+  Auto, EN and PL side by side.
 - **Ask Codex for limits** in the settings stops Twinkle from starting your `codex`, which
   contacts OpenAI. Codex limits then come from what Codex logged in its sessions.
 - Times follow the Mac's 12- or 24-hour clock. They were always on the 24-hour one.

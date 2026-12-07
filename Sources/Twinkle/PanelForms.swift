@@ -149,19 +149,8 @@ struct SettingsView: View {
       toggle(
         tr("Ask Codex for limits"), note: tr("Runs codex, which asks OpenAI"),
         on: settings.askCodex, action: actions.toggleAskCodex)
-      dropdown(
-        tr("Profile in menu bar"),
-        [
-          (tr("Always"), settings.menuBar == .always, { actions.setMenuBarProfile(.always) }),
-          (tr("Not Default"), settings.menuBar == .notDefault, { actions.setMenuBarProfile(.notDefault) }),
-          (tr("Never"), settings.menuBar == .never, { actions.setMenuBarProfile(.never) }),
-        ])
-      // Each language's code stays the same in both, so that either can be found from the other.
-      picker(
-        tr("Language"),
-        [nil, "en", "pl"].map { language in
-          (language?.uppercased() ?? tr("Auto"), settings.language == language, { actions.setLanguage(language) })
-        })
+      dropdown(tr("Profile in menu bar"), id: "menubar")
+      dropdown(tr("Language"), id: "language")
       VStack(alignment: .leading, spacing: 1) {
         Text(["Twinkle", appVersion()].compactMap { $0 }.joined(separator: " "))
         Text(tr("Not affiliated with Anthropic or OpenAI"))
@@ -169,49 +158,60 @@ struct SettingsView: View {
       .font(.system(size: 11)).foregroundStyle(Palette.muted).padding(.top, 6)
     }
     .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 2)
-  }
-
-  /// A setting's name and its choices next to it, the one picked lit.
-  private func picker(_ title: String, _ choices: [(String, Bool, () -> Void)]) -> some View {
-    HStack(spacing: 8) {
-      Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
-      Spacer(minLength: 0)
-      HStack(spacing: 2) {
-        ForEach(choices.indices, id: \.self) { index in
-          let (label, on, action) = choices[index]
-          Button(action: action) {
-            Text(label).font(.system(size: 12, weight: on ? .medium : .regular))
-              .foregroundStyle(on ? Palette.panel : Palette.key)
-              .padding(.horizontal, 8).frame(height: 20)
-              .background(on ? Palette.green : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-              .contentShape(Rectangle())
+    .overlayPreferenceValue(DropdownAnchor.self) { anchor in
+      if let anchor, let open = settings.dropdown {
+        GeometryReader { space in
+          let button = space[anchor]
+          let items = choices(open)
+          let picked = CGFloat(items.firstIndex(where: \.on) ?? 0)
+          ZStack(alignment: .topTrailing) {
+            // A click anywhere else in the settings puts the menu away.
+            Color.clear.contentShape(Rectangle()).onTapGesture { actions.openDropdown(nil) }
+            // The menu lies over its button with the picked choice where the button's text is.
+            DropdownMenu(choices: items, width: button.width) { actions.openDropdown(nil) }
+              .offset(
+                x: button.maxX - space.size.width,
+                y: button.minY - DropdownMenu.inset - picked * DropdownMenu.itemHeight)
           }
-          .buttonStyle(.plain)
         }
       }
-      .padding(2).background(Palette.lit, in: RoundedRectangle(cornerRadius: 8))
     }
-    .padding(.vertical, 5)
   }
 
-  /// A setting's name and the choice picked, which opens a menu of the others: for choices too
-  /// long to stand side by side. The menu is AppKit's, so that a snapshot can still draw the button.
-  private func dropdown(_ title: String, _ choices: [(String, Bool, () -> Void)]) -> some View {
-    HStack(spacing: 8) {
+  /// What a dropdown offers, by its id.
+  private func choices(_ id: String) -> [DropdownChoice] {
+    switch id {
+    case "menubar":
+      [(MenuBarProfile.always, "Always"), (.notDefault, "Not Default"), (.never, "Never")].map { setting, label in
+        DropdownChoice(label: tr(label), on: settings.menuBar == setting) { actions.setMenuBarProfile(setting) }
+      }
+    default:
+      // Each language is named in itself, so that either can be found from the other.
+      [(nil, tr("Auto")), ("en", "English"), ("pl", "Polski")].map { language, label in
+        DropdownChoice(label: label, on: settings.language == language) { actions.setLanguage(language) }
+      }
+    }
+  }
+
+  /// A setting's name and the choice picked, which opens a menu of the others.
+  private func dropdown(_ title: String, id: String) -> some View {
+    let open = settings.dropdown == id
+    return HStack(spacing: 8) {
       Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
       Spacer(minLength: 0)
-      Button(action: { popUpMenu(choices) }) {
+      Button(action: { actions.openDropdown(open ? nil : id) }) {
         HStack(spacing: 5) {
-          Text(choices.first(where: \.1)?.0 ?? "").font(.system(size: 12, weight: .medium))
+          Text(choices(id).first(where: \.on)?.label ?? "").font(.system(size: 12, weight: .medium))
             .foregroundStyle(Palette.text)
           Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
             .foregroundStyle(Palette.key)
         }
-        .padding(.horizontal, 10).frame(height: 24)
+        .padding(.horizontal, 10).frame(height: DropdownMenu.itemHeight)
         .background(Palette.lit, in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .anchorPreference(key: DropdownAnchor.self, value: .bounds) { open ? $0 : nil }
     }
     .padding(.vertical, 5)
   }
@@ -236,26 +236,66 @@ struct SettingsView: View {
   }
 }
 
-/// Runs a menu item's action; kept by the item it belongs to.
-private final class MenuChoice: NSObject {
-  let action: () -> Void
-  init(_ action: @escaping () -> Void) { self.action = action }
-  @objc func choose() { action() }
+/// One of a dropdown's choices.
+struct DropdownChoice {
+  let label: String
+  let on: Bool  // the one picked
+  let choose: () -> Void
 }
 
-/// Opens a menu of `choices` at the pointer, with a tick on the one picked.
-private func popUpMenu(_ choices: [(String, Bool, () -> Void)]) {
-  let menu = NSMenu()
-  menu.autoenablesItems = false
-  var picked: NSMenuItem?
-  for (label, on, action) in choices {
-    let choice = MenuChoice(action)
-    let item = NSMenuItem(title: label, action: #selector(MenuChoice.choose), keyEquivalent: "")
-    item.target = choice
-    item.representedObject = choice  // the target is weak; this keeps it
-    item.state = on ? .on : .off
-    menu.addItem(item)
-    if on { picked = item }
+/// Where the open dropdown's button is, for its menu to be laid over it.
+struct DropdownAnchor: PreferenceKey {
+  static let defaultValue: Anchor<CGRect>? = nil
+  static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+/// A dropdown's open menu, in the panel's colours: the choices, a tick by the one picked.
+struct DropdownMenu: View {
+  static let itemHeight: CGFloat = 24
+  static let inset: CGFloat = 3
+
+  let choices: [DropdownChoice]
+  let width: CGFloat  // at least its button's
+  let close: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(choices.indices, id: \.self) { index in
+        DropdownItem(choice: choices[index]) {
+          close()
+          choices[index].choose()
+        }
+      }
+    }
+    .padding(Self.inset)
+    .frame(minWidth: width)
+    .fixedSize()
+    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 9))
+    .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.border, lineWidth: 0.5))
+    .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
   }
-  menu.popUp(positioning: picked, at: NSEvent.mouseLocation, in: nil)
+}
+
+/// One choice in a dropdown's menu, lit under the pointer.
+struct DropdownItem: View {
+  let choice: DropdownChoice
+  let action: () -> Void
+  @ViewState private var hovered = false
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.green)
+          .opacity(choice.on ? 1 : 0)
+        Text(choice.label).font(.system(size: 12, weight: choice.on ? .medium : .regular))
+          .foregroundStyle(choice.on ? Palette.text : Palette.key)
+        Spacer(minLength: 0)
+      }
+      .padding(.leading, 8).padding(.trailing, 12).frame(height: DropdownMenu.itemHeight)
+      .background(hovered ? Palette.lit : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .onHover { hovered = $0 }
+  }
 }
