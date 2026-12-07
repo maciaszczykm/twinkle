@@ -10,6 +10,8 @@ released are listed under Unreleased.
   none.
 - The language is picked from a menu in the settings, as Auto, English or Polski, in place of
   Auto, EN and PL side by side.
+- The settings are one line each, led by an icon. What a setting does in more words shows when
+  the pointer rests on it.
 - **Ask Codex for limits** in the settings stops Twinkle from starting your `codex`, which
   contacts OpenAI. Codex limits then come from what Codex logged in its sessions.
 - Times follow the Mac's 12- or 24-hour clock. They were always on the 24-hour one.

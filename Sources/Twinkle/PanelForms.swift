@@ -130,7 +130,8 @@ struct RemovalView: View {
   }
 }
 
-/// The settings, shown in the panel above its footer: one switch per setting.
+/// The settings, shown in the panel above its footer: one line per setting, led by its icon. What
+/// a setting does in more words shows when the pointer rests on it.
 struct SettingsView: View {
   let settings: PanelSettings
   let actions: PanelActions
@@ -140,17 +141,20 @@ struct SettingsView: View {
       Text(tr("Settings")).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.label)
         .padding(.bottom, 4)
       toggle(
-        tr("Show app logos"), note: tr("In this panel, in place of the apps' names"), on: settings.logos,
+        "photo", tr("Show app logos"), note: tr("In this panel, in place of the apps' names"), on: settings.logos,
         action: actions.toggleLogos)
-      toggle(tr("Open at login"), note: nil, on: settings.login, action: actions.toggleLogin)
+      toggle("person.crop.circle", tr("Open at login"), on: settings.login, action: actions.toggleLogin)
       toggle(
-        polish ? "Otwieraj skrótem \(shortcutTitle)" : "Open with \(shortcutTitle)",
-        note: tr("From any app, like a click on the icon"), on: settings.shortcut, action: actions.toggleShortcut)
+        "keyboard", tr("Shortcut"), keys: shortcutKeys, note: tr("Opens this panel from any app"),
+        on: settings.shortcut, action: actions.toggleShortcut)
       toggle(
-        tr("Ask Codex for limits"), note: tr("Runs codex, which asks OpenAI"),
-        on: settings.askCodex, action: actions.toggleAskCodex)
-      dropdown(tr("Profile in menu bar"), id: "menubar")
-      dropdown(tr("Language"), id: "language")
+        "gauge.with.dots.needle.50percent", tr("Ask Codex for limits"),
+        note: tr("Runs codex, which asks OpenAI. Off: the limits Codex last logged"), on: settings.askCodex,
+        action: actions.toggleAskCodex)
+      dropdown(
+        "menubar.rectangle", tr("Menu bar name"),
+        note: tr("Which profiles the menu bar names while their window is in front"), id: "menubar")
+      dropdown("globe", tr("Language"), id: "language")
       VStack(alignment: .leading, spacing: 1) {
         Text(["Twinkle", appVersion()].compactMap { $0 }.joined(separator: " "))
         Text(tr("Not affiliated with Anthropic or OpenAI"))
@@ -193,11 +197,28 @@ struct SettingsView: View {
     }
   }
 
-  /// A setting's name and the choice picked, which opens a menu of the others.
-  private func dropdown(_ title: String, id: String) -> some View {
+  /// A setting's icon and name, with the keys it stands for, if any, written as key caps.
+  private func label(_ icon: String, _ title: String, keys: [String] = []) -> some View {
+    HStack(spacing: 8) {
+      Image(systemName: icon).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.key)
+        .frame(width: 22, height: 22).background(Palette.lit, in: RoundedRectangle(cornerRadius: 6))
+      Text(title).font(.system(size: 13)).foregroundStyle(Palette.text).lineLimit(1)
+      HStack(spacing: 3) {
+        ForEach(keys, id: \.self) { key in
+          Text(key).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.key)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Palette.lit, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Palette.border, lineWidth: 0.5))
+        }
+      }
+    }
+  }
+
+  /// A setting's line with the choice picked, which opens a menu of the others.
+  private func dropdown(_ icon: String, _ title: String, note: String? = nil, id: String) -> some View {
     let open = settings.dropdown == id
     return HStack(spacing: 8) {
-      Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
+      label(icon, title)
       Spacer(minLength: 0)
       Button(action: { actions.openDropdown(open ? nil : id) }) {
         HStack(spacing: 5) {
@@ -213,26 +234,28 @@ struct SettingsView: View {
       .buttonStyle(.plain)
       .anchorPreference(key: DropdownAnchor.self, value: .bounds) { open ? $0 : nil }
     }
-    .padding(.vertical, 5)
+    .padding(.vertical, 3).contentShape(Rectangle())
+    .help(note ?? "")
   }
 
-  /// A setting's name and a switch, green while it is on. The whole line is the button.
-  private func toggle(_ title: String, note: String?, on: Bool, action: @escaping () -> Void) -> some View {
+  /// A setting's line and a switch, green while it is on. The whole line is the button.
+  private func toggle(
+    _ icon: String, _ title: String, keys: [String] = [], note: String? = nil, on: Bool,
+    action: @escaping () -> Void
+  ) -> some View {
     Button(action: action) {
       HStack(spacing: 8) {
-        VStack(alignment: .leading, spacing: 1) {
-          Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
-          if let note { Text(note).font(.system(size: 11)).foregroundStyle(Palette.muted) }
-        }
+        label(icon, title, keys: keys)
         Spacer(minLength: 0)
         Capsule().fill(on ? Palette.green : Palette.border).frame(width: 30, height: 18)
           .overlay(alignment: on ? .trailing : .leading) {
             Circle().fill(on ? Palette.panel : Palette.key).frame(width: 14, height: 14).padding(2)
           }
       }
-      .padding(.vertical, 5).contentShape(Rectangle())
+      .padding(.vertical, 3).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .help(note ?? "")
   }
 }
 

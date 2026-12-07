@@ -7,8 +7,9 @@ let shortcutKey = "Shortcut"
 
 var shortcutOn: Bool { UserDefaults.standard.bool(forKey: shortcutKey) }
 
-/// The shortcut as the settings name it.
+/// The shortcut as the settings name it: whole, and key by key.
 let shortcutTitle = "⌃⌥T"
+let shortcutKeys = ["⌃", "⌥", "T"]
 
 private var hotKey: EventHotKeyRef?
 private var hotKeyHandler: EventHandlerRef?
