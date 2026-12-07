@@ -41,14 +41,16 @@ rely on that, [build it yourself](#build-from-source).
   window has passed, and a line says whether usage is under or ahead of that pace. A model with
   a weekly limit of its own gets a bar there too.
 - Names the profile of the Claude or Codex window in front, right in the menu bar: the app's
-  name over the profile's, next to Twinkle's sparkles.
+  name over the profile's, next to Twinkle's sparkles. The settings can leave the default
+  profile unnamed, or every profile.
+- Opens from any app with ⌃⌥T, once that is turned on in its settings.
 - Creates profiles right in the panel (the plus button or ⌘N). Point at an account for its
   buttons: favourite, quit while it is running, delete while it is not. The default profile
   cannot be deleted.
 - Keeps your favourite accounts at the top of the list.
 - Runs terminal commands as a profile: `twinkle work claude`.
 - Speaks English and Polish. It follows your Mac's language unless you pick one in its settings
-  (the gear button), which also show its version.
+  (the gear button), which also show its version. Times follow your Mac's 12- or 24-hour clock.
 
 Each profile is its own copy of the app's folders, so sign-ins, history and settings stay
 apart. The default profile is the app as installed.
@@ -123,7 +125,8 @@ For completion, add this to `.zshrc` after `compinit`:
 
 Twinkle reads account details from files the apps keep on your Mac. It makes no network requests
 of its own, and the only thing it takes from a sign-in file is the email and plan written in it.
-For Codex limits it starts your own `codex`, which contacts OpenAI with that profile's sign-in.
+For Codex limits it starts your own `codex`, which contacts OpenAI with that profile's sign-in,
+unless **Ask Codex for limits** is turned off in its settings.
 
 - **Claude:** email and plan from Claude's account file, usage from two readings: the desktop
   app's last saved one, which only changes while the app is running, and the one Claude Code
@@ -132,7 +135,9 @@ For Codex limits it starts your own `codex`, which contacts OpenAI with that pro
   alone, so without it a percentage stands by itself. A reading from before a known reset is
   left out.
 - **Codex:** email and plan from Codex's sign-in file, limits by asking your own installed
-  `codex` for them, when Twinkle starts and when the panel opens.
+  `codex` for them, when Twinkle starts and when the panel opens. With **Ask Codex for limits**
+  turned off, the limits are the last ones Codex wrote down in its session logs, so they only
+  change while Codex is used.
 
 ## Profiles on disk
 

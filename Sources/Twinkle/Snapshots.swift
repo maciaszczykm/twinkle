@@ -13,7 +13,7 @@ func failToWrite(_ path: String, _ error: Error) -> Never {
 /// reads and draws from a terminal, since its panel cannot be opened from one.
 func runDebugCommands() {
   // `--list` prints what the panel would show (without email addresses), for checking from a terminal.
-  if CommandLine.arguments.contains("--list") || CommandLine.arguments.contains("--snapshot") {
+  if askCodex, CommandLine.arguments.contains("--list") || CommandLine.arguments.contains("--snapshot") {
     for home in codexHomes {
       if let windows = fetchCodexUsage(home: home) { liveCodexUsage[home] = (windows, Date()) }
     }
@@ -146,7 +146,11 @@ func runDebugCommands() {
           selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
           hoveredRow: snapshotHover ?? (demo ? sections.last?.rows.first?.id : nil), draft: snapshotDraft,
           settings: !CommandLine.arguments.contains("--settings")
-            ? nil : sample ? PanelSettings(logos: showLogos, login: false, language: nil) : PanelSettings(),
+            ? nil
+            : sample
+              ? PanelSettings(
+                logos: showLogos, login: false, shortcut: false, askCodex: true, menuBar: .always, language: nil)
+              : PanelSettings(),
           removal: snapshotRemoval
         )
         .padding(16).background(sample ? Color.clear : Color(white: dark ? 0.08 : 0.55)))

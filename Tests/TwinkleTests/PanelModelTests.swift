@@ -126,4 +126,31 @@ import Testing
     carryOverSettings(into: made, identifier: nil, from: former)
     #expect(made.string(forKey: "Language") == nil)
   }
+
+  @Test func theMenuBarNamesTheProfilesTheSettingAsksFor() {
+    let app = apps[0]
+    let standard = profile(named: defaultProfile, of: app)
+    let work = profile(named: "work", of: app)
+    #expect(namedInMenuBar(standard, setting: .always) && namedInMenuBar(work, setting: .always))
+    #expect(!namedInMenuBar(standard, setting: .notDefault) && namedInMenuBar(work, setting: .notDefault))
+    #expect(!namedInMenuBar(standard, setting: .never) && !namedInMenuBar(work, setting: .never))
+  }
+
+  @Test func timesFollowTheMacsClock() {
+    // Monday 7 December 2026, 14:05 where the test runs.
+    let date = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 14, minute: 5))!
+    #expect(timeFormatter(day: true, inPolish: false, hours24: true).string(from: date) == "Mon 14:05")
+    #expect(timeFormatter(day: true, inPolish: false, hours24: false).string(from: date) == "Mon 2:05 pm")
+    #expect(timeFormatter(day: false, inPolish: false, hours24: false).string(from: date) == "2:05 pm")
+    #expect(timeFormatter(day: true, inPolish: true, hours24: true).string(from: date) == "pon. 14:05")
+    #expect(timeFormatter(day: false, inPolish: true, hours24: true).string(from: date) == "14:05")
+  }
+
+  @Test func theClockIsReadFromTheMacsRegion() {
+    #expect(macUses24Hours(Locale(identifier: "pl_PL")))
+    #expect(!macUses24Hours(Locale(identifier: "en_US")))
+    var forced = Locale.Components(identifier: "en_US")
+    forced.hourCycle = .zeroToTwentyThree
+    #expect(macUses24Hours(Locale(components: forced)))
+  }
 }

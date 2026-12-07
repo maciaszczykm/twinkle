@@ -11,6 +11,32 @@ var showLogosOverride: Bool?  // set by the snapshot commands
 
 var showLogos: Bool { showLogosOverride ?? UserDefaults.standard.bool(forKey: showLogosKey) }
 
+/// Whether Twinkle asks the user's own `codex` for each profile's limits, which has Codex contact
+/// OpenAI. On unless turned off; while off, Codex limits come only from what its sessions logged.
+let askCodexKey = "AskCodexForLimits"
+
+var askCodex: Bool { UserDefaults.standard.object(forKey: askCodexKey) as? Bool ?? true }
+
+/// Which profiles the menu bar item names when their window is in front.
+enum MenuBarProfile: String, CaseIterable {
+  case always, notDefault, never
+}
+
+let menuBarProfileKey = "MenuBarProfile"
+
+var menuBarProfile: MenuBarProfile {
+  UserDefaults.standard.string(forKey: menuBarProfileKey).flatMap(MenuBarProfile.init(rawValue:)) ?? .always
+}
+
+/// Whether the menu bar item names `profile` while its window is in front.
+func namedInMenuBar(_ profile: Profile, setting: MenuBarProfile = menuBarProfile) -> Bool {
+  switch setting {
+  case .always: true
+  case .notDefault: !profile.isDefault
+  case .never: false
+  }
+}
+
 struct Row: Identifiable {
   let id: String
   let app: TargetApp
@@ -81,18 +107,28 @@ func loadSections() -> [PanelSection] {
   }
 }
 
-let dayAndTime: DateFormatter = {
-  let formatter = DateFormatter()
-  formatter.locale = Locale(identifier: polish ? "pl_PL" : "en_GB")
-  formatter.dateFormat = "EEE HH:mm"
-  return formatter
-}()
+/// Whether the Mac writes times with a 24-hour clock, as set in System Settings.
+func macUses24Hours(_ locale: Locale = .autoupdatingCurrent) -> Bool {
+  [.zeroToTwentyThree, .oneToTwentyFour].contains(locale.hourCycle)
+}
 
-let timeOnly: DateFormatter = {
+/// Writes times in the interface's language, on the Mac's clock: "Mon 14:05" or "Mon 2:05 pm",
+/// or the time alone without `day`.
+func timeFormatter(day: Bool, inPolish: Bool, hours24: Bool) -> DateFormatter {
   let formatter = DateFormatter()
-  formatter.dateFormat = "HH:mm"
+  formatter.locale = Locale(identifier: inPolish ? "pl_PL" : "en_GB")
+  formatter.dateFormat = (day ? "EEE " : "") + (hours24 ? "HH:mm" : "h:mm a")
   return formatter
-}()
+}
+
+var dayAndTime = timeFormatter(day: true, inPolish: polish, hours24: macUses24Hours())
+var timeOnly = timeFormatter(day: false, inPolish: polish, hours24: macUses24Hours())
+
+/// Makes the time formats again, after the language or the Mac's clock has changed.
+func resetTimeFormats() {
+  dayAndTime = timeFormatter(day: true, inPolish: polish, hours24: macUses24Hours())
+  timeOnly = timeFormatter(day: false, inPolish: polish, hours24: macUses24Hours())
+}
 
 /// Favourite accounts are listed first and marked with a star. Kept by row id, such as "Claude Work".
 let favouritesKey = "Favourites"
@@ -181,6 +217,9 @@ struct PanelActions {
   var showSettings: () -> Void = {}  // shows the settings, or hides them
   var toggleLogos: () -> Void = {}
   var toggleLogin: () -> Void = {}
+  var toggleShortcut: () -> Void = {}
+  var toggleAskCodex: () -> Void = {}
+  var setMenuBarProfile: (MenuBarProfile) -> Void = { _ in }
   var setLanguage: (String?) -> Void = { _ in }
   var confirmRemoval: () -> Void = {}
   var cancelRemoval: () -> Void = {}
@@ -220,5 +259,8 @@ struct Removal {
 struct PanelSettings {
   var logos = showLogos
   var login = SMAppService.mainApp.status == .enabled
+  var shortcut = shortcutOn
+  var askCodex = Twinkle.askCodex
+  var menuBar = menuBarProfile
   var language = pickedLanguage  // nil follows the Mac
 }

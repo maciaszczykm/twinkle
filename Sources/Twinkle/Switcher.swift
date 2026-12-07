@@ -48,14 +48,25 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
       self, selector: #selector(frontAppChanged), name: NSWorkspace.didActivateApplicationNotification, object: nil)
     showFrontProfile()
 
+    // Times follow the Mac's 12- or 24-hour clock, which can change while Twinkle runs.
+    NotificationCenter.default.addObserver(
+      forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      resetTimeFormats()
+      self?.render()
+    }
+
+    if shortcutOn { setShortcut { [weak self] in self?.toggle() } }
+
     // Usage is only shown in the panel, and opening it refreshes anything older than a minute, so
     // this one fetch is just to have something ready for the first time it opens.
     refreshCodexUsage()
   }
 
   /// Asks Codex for fresh limits off the main thread, then updates the panel if it is open.
+  /// Does nothing while that is turned off in the settings.
   func refreshCodexUsage() {
-    guard !refreshing else { return }
+    guard askCodex, !refreshing else { return }
     refreshing = true
     DispatchQueue.global(qos: .utility).async {
       // One lookup for the round, and the profiles asked at the same time: each may take a while.
@@ -71,7 +82,8 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
       }
       let fetched = Array(zip(homes, results))
       DispatchQueue.main.async {
-        for (home, windows) in fetched {
+        // Asking may have been turned off meanwhile; what it brought is then left out.
+        for (home, windows) in fetched where askCodex {
           if let windows { liveCodexUsage[home] = (windows, Date()) }
         }
         self.refreshing = false

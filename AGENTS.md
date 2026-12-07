@@ -11,7 +11,8 @@ it does and where its data comes from.
   - `Language.swift`: the interface's language and its Polish text.
   - `Profiles.swift`: the apps, their profiles on disk, launching and running instances.
   - `Accounts.swift`: email, plan and usage, read from the apps' local files.
-  - `PanelModel.swift`: rows, favourites, settings, and the things being created or deleted.
+  - `PanelModel.swift`: rows, favourites, settings, time formats, and the things being created
+    or deleted.
   - `Palette.swift`, `RowView.swift`, `PanelForms.swift`, `PanelView.swift`: the panel's views.
   - `Settings.swift`: carries settings over from the identifier used before 1.1.
   - `ViewState.swift`: `@ViewState`, used in views where SwiftUI code would use `@State`. That
@@ -19,6 +20,7 @@ it does and where its data comes from.
   - `Motion.swift`: what moves in the panel: bars filling as it opens, lights that breathe. It
     is all still in snapshots and under Reduce Motion.
   - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
+  - `Shortcut.swift`: the ⌃⌥T hot key that opens the panel from any app, when it is turned on.
   - `Switcher.swift`: the app delegate: what it keeps and how it starts. Its behaviour is in
     extensions: `Switcher+FrontProfile.swift` (the menu bar label), `Switcher+Panel.swift`
     (showing and redrawing the panel), `Switcher+Keys.swift` and `Switcher+Actions.swift`.

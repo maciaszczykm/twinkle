@@ -143,18 +143,25 @@ struct SettingsView: View {
         tr("Show app logos"), note: tr("In this panel, in place of the apps' names"), on: settings.logos,
         action: actions.toggleLogos)
       toggle(tr("Open at login"), note: nil, on: settings.login, action: actions.toggleLogin)
-      HStack(spacing: 8) {
-        Text(tr("Language")).font(.system(size: 13)).foregroundStyle(Palette.text)
-        Spacer(minLength: 0)
-        // Each language's code stays the same in both, so that either can be found from the other.
-        HStack(spacing: 2) {
-          choice(tr("Auto"), language: nil)
-          choice("EN", language: "en")
-          choice("PL", language: "pl")
-        }
-        .padding(2).background(Palette.lit, in: RoundedRectangle(cornerRadius: 8))
-      }
-      .padding(.vertical, 5)
+      toggle(
+        polish ? "Otwieraj skrótem \(shortcutTitle)" : "Open with \(shortcutTitle)",
+        note: tr("From any app, like a click on the icon"), on: settings.shortcut, action: actions.toggleShortcut)
+      toggle(
+        tr("Ask Codex for limits"), note: tr("Runs codex, which asks OpenAI"),
+        on: settings.askCodex, action: actions.toggleAskCodex)
+      picker(
+        tr("Profile in menu bar"),
+        [
+          (tr("Always"), settings.menuBar == .always, { actions.setMenuBarProfile(.always) }),
+          (tr("Not Default"), settings.menuBar == .notDefault, { actions.setMenuBarProfile(.notDefault) }),
+          (tr("Never"), settings.menuBar == .never, { actions.setMenuBarProfile(.never) }),
+        ], stacked: true)
+      // Each language's code stays the same in both, so that either can be found from the other.
+      picker(
+        tr("Language"),
+        [nil, "en", "pl"].map { language in
+          (language?.uppercased() ?? tr("Auto"), settings.language == language, { actions.setLanguage(language) })
+        })
       VStack(alignment: .leading, spacing: 1) {
         Text(["Twinkle", appVersion()].compactMap { $0 }.joined(separator: " "))
         Text(tr("Not affiliated with Anthropic or OpenAI"))
@@ -164,17 +171,39 @@ struct SettingsView: View {
     .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 2)
   }
 
-  /// One language to pick from, lit while it is the one picked.
-  private func choice(_ title: String, language: String?) -> some View {
-    let on = settings.language == language
-    return Button(action: { actions.setLanguage(language) }) {
-      Text(title).font(.system(size: 12, weight: on ? .medium : .regular))
-        .foregroundStyle(on ? Palette.panel : Palette.key)
-        .padding(.horizontal, 8).frame(height: 20)
-        .background(on ? Palette.green : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-        .contentShape(Rectangle())
+  /// A setting's name and its choices, the one picked lit: next to the name, or under it when
+  /// `stacked`, for choices too long to fit beside it.
+  private func picker(_ title: String, _ choices: [(String, Bool, () -> Void)], stacked: Bool = false) -> some View {
+    let name = Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
+    let buttons = HStack(spacing: 2) {
+      ForEach(choices.indices, id: \.self) { index in
+        let (label, on, action) = choices[index]
+        Button(action: action) {
+          Text(label).font(.system(size: 12, weight: on ? .medium : .regular))
+            .foregroundStyle(on ? Palette.panel : Palette.key)
+            .padding(.horizontal, 8).frame(height: 20)
+            .background(on ? Palette.green : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+      }
     }
-    .buttonStyle(.plain)
+    .padding(2).background(Palette.lit, in: RoundedRectangle(cornerRadius: 8)).fixedSize()
+    return Group {
+      if stacked {
+        VStack(alignment: .leading, spacing: 6) {
+          name
+          buttons
+        }
+      } else {
+        HStack(spacing: 8) {
+          name
+          Spacer(minLength: 0)
+          buttons
+        }
+      }
+    }
+    .padding(.vertical, 5)
   }
 
   /// A setting's name and a switch, green while it is on. The whole line is the button.
