@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.5.0 — 2026-12-07
+
 - ⌃⌥T can open the panel from any app. Turn it on in the settings; it is off unless you do.
 - The settings choose which profiles the menu bar names: every one, all but the default, or
   none.
