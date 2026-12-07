@@ -19,9 +19,9 @@ extension Switcher {
   }
 
   /// Unfolds the app's and the profile's name next to the icon while one of its windows is the
-  /// front app, and folds it away otherwise.
+  /// front app, and folds it away otherwise or when the settings say not to name that profile.
   func showFrontProfile() {
-    let active = frontProfile()
+    let active = frontProfile().flatMap { namedInMenuBar($0.profile) ? $0 : nil }
     // The last profile stays in `front` while it animates away.
     if let active { front = active }
     animateFront(to: active == nil ? 0 : 1)

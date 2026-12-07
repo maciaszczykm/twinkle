@@ -138,7 +138,7 @@ struct PanelView: View {
         DraftView(draft: draft, actions: actions)
         Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
       } else if let settings {
-        SettingsView(settings: settings, actions: actions)
+        SettingsView(settings: settings, actions: actions).zIndex(1)  // an open menu may reach over the footer
         Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
       }
       HStack(spacing: 10) {

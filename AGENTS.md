@@ -11,7 +11,8 @@ it does and where its data comes from.
   - `Language.swift`: the interface's language and its Polish text.
   - `Profiles.swift`: the apps, their profiles on disk, launching and running instances.
   - `Accounts.swift`: email, plan and usage, read from the apps' local files.
-  - `PanelModel.swift`: rows, favourites, settings, and the things being created or deleted.
+  - `PanelModel.swift`: rows, favourites, settings, time formats, and the things being created
+    or deleted.
   - `Palette.swift`, `RowView.swift`, `PanelForms.swift`, `PanelView.swift`: the panel's views.
   - `Settings.swift`: carries settings over from the identifier used before 1.1.
   - `ViewState.swift`: `@ViewState`, used in views where SwiftUI code would use `@State`. That
@@ -19,6 +20,7 @@ it does and where its data comes from.
   - `Motion.swift`: what moves in the panel: bars filling as it opens, lights that breathe. It
     is all still in snapshots and under Reduce Motion.
   - `MenuBarIcon.swift`: the menu bar item's image and its animation frames.
+  - `Shortcut.swift`: the ⌃⌥T hot key that opens the panel from any app, when it is turned on.
   - `Switcher.swift`: the app delegate: what it keeps and how it starts. Its behaviour is in
     extensions: `Switcher+FrontProfile.swift` (the menu bar label), `Switcher+Panel.swift`
     (showing and redrawing the panel), `Switcher+Keys.swift` and `Switcher+Actions.swift`.
@@ -67,8 +69,9 @@ the installed release, so do not check a change with it.
 - `just test` runs the tests. Run them after any change to what they cover, and add one for new
   logic that reads files, checks names or picks wording.
 - `just snapshot <file.png> [--demo] [--logos] [--sample] [--dark] [--lang pl|en] [--draft [name]]
-  [--settings] [--delete] [--hover <n>] [--front <n>]` renders the panel: `--draft` shows the new profile form
-  with that name typed, `--settings` the settings, `--delete` the delete confirmation, `--hover`
+  [--settings [--dropdown menubar|language]] [--delete] [--hover <n>] [--front <n>]` renders the panel: `--draft`
+  shows the new profile form with that name typed, `--settings` the settings, `--dropdown` with one of their
+  menus open, `--delete` the delete confirmation, `--hover`
   the nth account's buttons, `--front` the nth account as the one in front, on the card (0 for
   none; `--sample` picks one itself), `--dark` a dark backdrop in place of the grey one.
 - `just snapshot-label <file.png> [--sample] [--lang pl|en]` renders the menu bar item for every

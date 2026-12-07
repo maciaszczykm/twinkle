@@ -36,6 +36,7 @@ extension Switcher {
   /// Shows the settings in the panel, or puts them away. They take the new profile form's place.
   func showSettings() {
     settingsShown = draft != nil || removal != nil || !settingsShown
+    dropdown = nil
     draft = nil
     removal = nil
     render()
@@ -122,7 +123,7 @@ extension Switcher {
   func setLanguage(_ language: String?) {
     UserDefaults.standard.set(language, forKey: languageKey)
     polish = currentLanguage() == "pl"
-    dayAndTime.locale = Locale(identifier: polish ? "pl_PL" : "en_GB")
+    resetTimeFormats()
     render()
     showFrontProfile()  // the menu bar names the default profile in the language too
   }
@@ -130,6 +131,50 @@ extension Switcher {
   /// Switches the panel between the apps' logos and their names.
   @objc func toggleLogos() {
     UserDefaults.standard.set(!showLogos, forKey: showLogosKey)
+    render()
+  }
+
+  /// Turns ⌃⌥T on or off. If another app holds those keys, it stays off and says so.
+  func toggleShortcut() {
+    let on = !shortcutOn
+    if on && !setShortcut({ [weak self] in self?.toggle() }) {
+      setShortcut(nil)
+      let alert = NSAlert()
+      alert.messageText =
+        polish
+        ? "Nie udało się włączyć skrótu \(shortcutTitle)." : "The \(shortcutTitle) shortcut could not be turned on."
+      alert.informativeText = tr("Another app may be using it.")
+      NSApp.activate(ignoringOtherApps: true)
+      alert.runModal()
+      return render()
+    }
+    if !on { setShortcut(nil) }
+    UserDefaults.standard.set(on, forKey: shortcutKey)
+    render()
+  }
+
+  /// Starts or stops asking Codex for limits. Turned off, the limits asked so far are dropped, so
+  /// that what shows comes from Codex's own logs.
+  func toggleAskCodex() {
+    UserDefaults.standard.set(!askCodex, forKey: askCodexKey)
+    if askCodex {
+      refreshCodexUsage()
+    } else {
+      liveCodexUsage = [:]
+      reload()
+    }
+    render()
+  }
+
+  /// Opens the menu of a setting, by its id, or puts it away with nil.
+  func openDropdown(_ id: String?) {
+    dropdown = id
+    render()
+  }
+
+  func setMenuBarProfile(_ setting: MenuBarProfile) {
+    UserDefaults.standard.set(setting.rawValue, forKey: menuBarProfileKey)
+    showFrontProfile()
     render()
   }
 

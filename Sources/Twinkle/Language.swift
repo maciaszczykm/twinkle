@@ -45,6 +45,18 @@ let polishText: [String: String] = [
   "Show app logos": "Pokazuj logo aplikacji",
   "In this panel, in place of the apps' names": "W tym panelu, zamiast nazw aplikacji",
   "Open at login": "Otwieraj po zalogowaniu",
+  "Shortcut": "Skrót",
+  "Opens this panel from any app": "Otwiera ten panel z każdej aplikacji",
+  "Another app may be using it.": "Być może używa go inna aplikacja.",
+  "Ask Codex for limits": "Pytaj Codex o limity",
+  "Runs codex, which asks OpenAI. Off: the limits Codex last logged":
+    "Uruchamia codex, który pyta OpenAI. Wyłączone: limity z ostatnich logów Codex",
+  "Menu bar name": "Nazwa na pasku menu",
+  "Which profiles the menu bar names while their window is in front":
+    "Które profile pasek menu nazywa, gdy ich okno jest na wierzchu",
+  "Always": "Zawsze",
+  "Not Default": "Poza domyślnym",
+  "Never": "Nigdy",
   "Not affiliated with Anthropic or OpenAI": "Niezwiązany z Anthropic ani OpenAI",
   "Claude and Codex are not installed.": "Claude i Codex nie są zainstalowane.",
   "Accounts": "Konta",
