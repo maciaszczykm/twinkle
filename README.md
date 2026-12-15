@@ -2,16 +2,12 @@
 
 [![CI](https://github.com/maciaszczykm/twinkle/actions/workflows/ci.yml/badge.svg)](https://github.com/maciaszczykm/twinkle/actions/workflows/ci.yml)
 
-Keep work and personal apart in the Claude and Codex desktop apps. Twinkle is a macOS menu bar
-app that gives each its own profile, with its own sign-in, history and settings. Switch between
-them in a click and see each one's usage.
+Twinkle is a macOS menu bar app for switching between Claude and Codex profiles.
+Keep work and personal sign-ins, history and settings separate, and check usage
+without leaving your current window.
 
 <p align="center">
-  <img src="assets/menubar.png" width="210" alt="Twinkle's menu bar item on a light and a dark menu bar: the sparkles alone, then with Claude over Default and with Codex over Work next to them">
-</p>
-
-<p align="center">
-  <img src="assets/demo.png" width="372" alt="The Twinkle panel, alternating between a Claude profile and a Codex profile in front, each as a card with its usage against time, with the other profiles listed under it">
+  <img src="assets/menubar.png" width="222" alt="Twinkle's waveform and Default and Work profile labels on light and dark menu bars">
 </p>
 
 ## Install
@@ -30,24 +26,42 @@ Twinkle is not notarized by Apple, which a downloaded app normally has to be bef
 it. The cask takes the download's quarantine mark off so that it opens. If you would rather not
 rely on that, [build it yourself](#build-from-source).
 
+## Twinkle in action
+
+Click a profile to preview its usage. The green button shows whether the app is running.
+Click it to bring the profile to the front or launch it.
+
+<p align="center">
+  <img src="assets/demo.png" width="472" alt="With Claude Work in front, the pointer selects Codex Default, previews its usage, then clicks Open. Codex Default is now marked Frontmost.">
+</p>
+
+<p align="center">
+  <a href="assets/screenshot.png">View a still screenshot</a>
+</p>
+
 ## Features
 
-- Lists every profile of both apps, with the account's email, plan and usage limits.
-- Shows which profiles are running. Clicking one brings it to the front, or starts it. A running
-  profile's row turns from green to amber to red as its usage fills up. A limit on one model
-  alone does not count towards that colour.
-- Puts the account of the Claude or Codex window in front on a card above the others, with each
-  limit written out. Where the reset time is known, a tick on the bar marks how much of the
-  window has passed, and a line says whether usage is under or ahead of that pace. A model with
-  a weekly limit of its own gets a bar there too.
-- Names the profile of the Claude or Codex window in front, right in the menu bar: the app's
-  name over the profile's, next to Twinkle's sparkles. The settings can leave the default
-  profile unnamed, or every profile.
-- Opens from any app with ⌃⌥T, once that is turned on in its settings.
-- Creates profiles right in the panel (the plus button or ⌘N). Point at an account for its
-  buttons: favourite, quit while it is running, delete while it is not. The default profile
-  cannot be deleted.
-- Keeps your favourite accounts at the top of the list.
+- Press ↑ or ↓ to preview a profile and Return to open it. Click the arrow beside
+  any profile to open it directly. A short wave marks the front window. A solid
+  dot means running in the background and an empty circle means closed.
+- Choose **System**, **Light** or **Dark** under **Settings → Theme**. The panel follows
+  your Mac by default. The light theme pairs a dark green preview with a pale green panel.
+  The power button in the header or ⌘Q quits Twinkle.
+- When you open the panel or change profiles, the preview and selected row briefly light up
+  as sparks rise above the meters. The preview border shifts gently over a ten-second loop.
+  Reduce Motion and Increase Contrast disable these effects.
+- Each meter shows usage, with a tick for elapsed
+  time when the reset is known. At 90% the reading changes colour. Click a profile or
+  its percentages to preview all limits on the card. Hover over a meter for elapsed
+  time and remaining usage.
+- The profile list shows the account plan next to the email address when available.
+  Default profiles stay first. Use **…** or right-click to pin a profile within its group,
+  quit a running instance or delete a closed profile. The default profile cannot be deleted.
+  In the **…** menu and Settings menus, use ↑ and ↓ to select, Return to confirm and Escape to dismiss.
+  With more than six profiles, use the search field above the preview to filter by name, app or email.
+- Twinkle can show the active profile name in the menu bar, skip default profiles,
+  or show only the waveform. Choose **Profile in menu bar** in Settings (⌘,).
+- Enable ⌃⌥T in Settings to open the panel from anywhere. Create profiles with **+** or ⌘N.
 - Runs terminal commands as a profile: `twinkle work claude`.
 - Speaks English and Polish. It follows your Mac's language unless you pick one in its settings
   (the gear button), which also show its version. Times follow your Mac's 12- or 24-hour clock.
@@ -96,7 +110,7 @@ one.
 | `just security` | Check for security mistakes; see [SECURITY.md](SECURITY.md) |
 | `just snapshot <file.png> [options]` | Render the panel to a picture, to check its look |
 | `just screenshot` | Redo `assets/screenshot.png`, the panel's picture, with made-up accounts |
-| `just demo` | Redo the animation above, with made-up accounts |
+| `just demo` | Rebuild the [profile switching demo](#twinkle-in-action) with fictional accounts |
 | `just snapshot-label <file.png> [--sample]` | Render the menu bar item to a picture, to check its look |
 | `just menubar` | Redo the menu bar picture above, with made-up profiles |
 | `just social` | Redo `assets/social.png`, the picture GitHub shows for a shared link |
@@ -104,6 +118,14 @@ one.
 | `just release <version>` | Tag a version; GitHub then builds the download and updates the cask |
 
 `swift scripts/icon.swift` redraws the app icon.
+
+For a reproducible panel with fictional accounts, use `just snapshot /tmp/panel.png --sample --lang pl`.
+Add `--light` for light mode, `--front 0` for no front window, `--select 4` to preview a
+different profile, or `--settings`, `--draft studio` or `--delete` for a subview.
+Use `--hover-switch` for the status button’s action label. Use `--hover 4 --dropdown more` for the fourth profile’s menu or `--single --dropdown more` for the single profile’s menu.
+Use `--settings --dropdown theme` to show the theme choices.
+Sample snapshots skip account discovery and Codex checks. Use `--sample` without `--logos`
+for any public image.
 
 ## Command line
 
@@ -126,7 +148,7 @@ For completion, add this to `.zshrc` after `compinit`:
 Twinkle reads account details from files the apps keep on your Mac. It makes no network requests
 of its own, and the only thing it takes from a sign-in file is the email and plan written in it.
 For Codex limits it starts your own `codex`, which contacts OpenAI with that profile's sign-in,
-unless **Ask Codex for limits** is turned off in its settings.
+unless **Get limits via Codex** is turned off in its settings.
 
 - **Claude:** email and plan from Claude's account file, usage from two readings: the desktop
   app's last saved one, which only changes while the app is running, and the one Claude Code
@@ -135,9 +157,9 @@ unless **Ask Codex for limits** is turned off in its settings.
   alone, so without it a percentage stands by itself. A reading from before a known reset is
   left out.
 - **Codex:** email and plan from Codex's sign-in file, limits by asking your own installed
-  `codex` for them, when Twinkle starts and when the panel opens. With **Ask Codex for limits**
+  `codex` for them, when the panel opens and the previous check is over a minute old. With **Get limits via Codex**
   turned off, the limits are the last ones Codex wrote down in its session logs, so they only
-  change while Codex is used.
+  change while Codex is used. A missing reset time leaves the reported percentage visible.
 
 ## Profiles on disk
 
@@ -155,9 +177,9 @@ Twinkle is an independent project. It is not made by, affiliated with, sponsored
 by Anthropic or OpenAI. Claude is a trademark of Anthropic, PBC. Codex, ChatGPT and OpenAI are
 trademarks of OpenAI. Their names are used here only to say which apps Twinkle works with.
 
-Twinkle contains none of their artwork. It refers to the apps by name: always in the menu bar,
-and by default in its panel. The **Show app logos** setting (gear button in the panel) instead shows
-the icons of the apps installed on your Mac in the panel, read from those apps at run time. Both companies ask that their logos be used only with their
+Twinkle contains none of their artwork. The menu bar shows only profile names. The panel
+uses app names by default. The **Show app logos** setting (gear button in the panel) instead shows
+the installed apps’ icons in the profile list and at the top of the selected card. Both companies ask that their logos be used only with their
 permission, so if you publish screenshots or anything else made with Twinkle, leave that
 setting off or get their permission first:
 

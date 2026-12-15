@@ -161,7 +161,7 @@ func runningInstance(of app: TargetApp, profile: Profile) -> NSRunningApplicatio
   }
 }
 
-/// Called when macOS could not open an app. The command line prints it; the panel shows an alert instead.
+/// Called when macOS could not open an app. The command line prints it; the panel offers another try.
 /// It may run on any thread.
 var reportLaunchFailure: (TargetApp, Profile, Error) -> Void = { app, profile, error in
   FileHandle.standardError.write(
@@ -169,7 +169,10 @@ var reportLaunchFailure: (TargetApp, Profile, Error) -> Void = { app, profile, e
 }
 
 func launch(_ app: TargetApp, profile: Profile, completion: @escaping () -> Void = {}) {
-  guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) else { return completion() }
+  guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) else {
+    reportLaunchFailure(app, profile, CocoaError(.fileNoSuchFile))
+    return completion()
+  }
   let configuration = NSWorkspace.OpenConfiguration()
   configuration.createsNewApplicationInstance = true  // another profile may already be running
   configuration.environment = environment(for: profile, of: app)

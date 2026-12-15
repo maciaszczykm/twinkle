@@ -25,7 +25,10 @@ mkdir -p $app/Contents/MacOS $app/Contents/Resources/{en,pl}.lproj
 cp $src/Info.plist $app/Contents/Info.plist
 cp $src/assets/AppIcon.icns $app/Contents/Resources/AppIcon.icns  # drawn by scripts/icon.swift
 cp $src/LICENSE $app/Contents/Resources/LICENSE  # the license asks to go with every copy
-cp "$(swift build $flags --show-bin-path)/Twinkle" $app/Contents/MacOS/Twinkle
+# A running copy still maps its signed pages. Replace the inode instead of rewriting those pages.
+staged=$(mktemp "$app/Contents/MacOS/.Twinkle.XXXXXXXX")
+cp -p "$(swift build $flags --show-bin-path)/Twinkle" "$staged"
+command mv -f "$staged" "$app/Contents/MacOS/Twinkle"
 # The hardened runtime keeps other programs from loading their code into Twinkle.
 codesign --force --options runtime --sign - $app
 

@@ -4,7 +4,7 @@ import AppKit
 import ServiceManagement
 
 /// Whether the panel shows Claude and Codex by their logos or by their names. Names are the
-/// default: the logos are trademarks, shown only if the user asks. The menu bar always uses names.
+/// default: the logos are trademarks, shown only if the user asks. The menu bar shows only profile names.
 let showLogosKey = "ShowAppLogos"
 
 var showLogosOverride: Bool?  // set by the snapshot commands
@@ -16,6 +16,25 @@ var showLogos: Bool { showLogosOverride ?? UserDefaults.standard.bool(forKey: sh
 let askCodexKey = "AskCodexForLimits"
 
 var askCodex: Bool { UserDefaults.standard.object(forKey: askCodexKey) as? Bool ?? true }
+
+/// Only the panel overrides appearance. The status item always follows the menu bar.
+enum PanelTheme: String, CaseIterable {
+  case system, light, dark
+
+  static let key = "PanelTheme"
+
+  static func saved(in defaults: UserDefaults = .standard) -> PanelTheme {
+    defaults.string(forKey: key).flatMap(PanelTheme.init(rawValue:)) ?? .system
+  }
+
+  var appearance: NSAppearance? {
+    switch self {
+    case .system: nil
+    case .light: NSAppearance(named: .aqua)
+    case .dark: NSAppearance(named: .darkAqua)
+    }
+  }
+}
 
 /// Which profiles the menu bar item names when their window is in front.
 enum MenuBarProfile: String, CaseIterable {
@@ -89,7 +108,7 @@ func loadSections() -> [PanelSection] {
     let url = desktopApp(of: app)
     guard url != nil || commandLineTool(of: app) != nil else { return nil }
     return PanelSection(
-      id: app.name, icon: url.flatMap { cachedFlatIcon(forFile: $0.path) },
+      id: app.name, icon: showLogos ? url.flatMap { cachedFlatIcon(forFile: $0.path) } : nil,
       rows: profiles(of: app).map { profile in
         let account =
           switch app.kind {
@@ -130,7 +149,7 @@ func resetTimeFormats() {
   timeOnly = timeFormatter(day: false, inPolish: polish, hours24: macUses24Hours())
 }
 
-/// Favourite accounts are listed first and marked with a star. Kept by row id, such as "Claude Work".
+/// Pins move accounts up within their group. Kept by row id, such as "Claude Work".
 let favouritesKey = "Favourites"
 
 var favouritesOverride: [String]?  // set by the snapshot command
@@ -139,15 +158,21 @@ var favourites: [String] {
   favouritesOverride ?? UserDefaults.standard.stringArray(forKey: favouritesKey) ?? []
 }
 
-/// Every row in the order the panel lists them: the account in front, then favourites, then
-/// the rest, each group in its usual order.
-func listed(
-  _ sections: [PanelSection], starred: [String] = favourites, front: String? = nil
-) -> [(row: Row, icon: NSImage?)] {
+/// Keep keyboard and pointer targets stable when another window takes focus.
+func listed(_ sections: [PanelSection], starred: [String] = favourites, query: String = "") -> [(
+  row: Row, icon: NSImage?
+)] {
   let all = sections.flatMap { section in section.rows.map { (row: $0, icon: section.icon) } }
-  let behind = all.filter { $0.row.id != front }
-  return all.filter { $0.row.id == front } + behind.filter { starred.contains($0.row.id) }
-    + behind.filter { !starred.contains($0.row.id) }
+  let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+  return all.filter { entry in
+    let row = entry.row
+    return needle.isEmpty
+      || [row.app.name, row.profile.title, row.account.email ?? ""].joined(separator: " ")
+        .localizedCaseInsensitiveContains(needle)
+  }.sorted { a, b in
+    if a.row.profile.isDefault != b.row.profile.isDefault { return a.row.profile.isDefault }
+    return starred.contains(a.row.id) && !starred.contains(b.row.id)
+  }
 }
 
 /// Which usage columns the rows get: the short limit's, such as 5 hours, and the week's.
@@ -156,7 +181,9 @@ struct UsageColumns: Equatable {
   var week = true
 
   /// The width they take in a row, with the gap between them.
-  var width: CGFloat { short && week ? 126 : short || week ? 58 : 0 }
+  static let shortWidth: CGFloat = 43
+  static let weekWidth: CGFloat = 54
+  var width: CGFloat { (short ? Self.shortWidth : 0) + (week ? Self.weekWidth : 0) }
 }
 
 /// A column is shown only when some row has that limit, so that none stands empty in every row.
@@ -171,23 +198,27 @@ struct ProfileDraft {
   var apps: [String] = Twinkle.apps.filter(isAvailable).map(\.name)  // by name
   var failure: String? = nil  // why creating it went wrong
 
+  var sample = false
+  var available: [TargetApp] { sample ? Twinkle.apps : Twinkle.apps.filter(isAvailable) }
   var title: String { name.capitalized }
-  var chosen: [TargetApp] { Twinkle.apps.filter { isAvailable($0) && apps.contains($0.name) } }
+  var chosen: [TargetApp] { available.filter { apps.contains($0.name) } }
 
   /// The apps among those chosen that do not have this profile yet.
-  var missing: [TargetApp] { chosen.filter { app in !profiles(of: app).contains { $0.name == name } } }
+  var missing: [TargetApp] {
+    chosen.filter { app in sample ? name != "work" : !profiles(of: app).contains { $0.name == name } }
+  }
 
   /// What stops the profile from being created, once something is typed.
   var problem: String? {
     if let failure { return failure }
     if name.isEmpty { return nil }
     if isReservedProfileName(name) {
-      return polish ? "Nazwa \(title) jest zastrzeżona. Wybierz inną." : "\(title) is reserved. Pick another name."
+      return polish ? "Nazwa \(title) jest zastrzeżona. Wybierz inną" : "\(title) is reserved. Pick another name"
     }
     // A hyphen can be typed in the middle of a name, so it is only refused while it is the last character.
-    if name.hasSuffix("-") || !isValidProfileName(name) { return tr("A name cannot end with a hyphen.") }
-    if chosen.isEmpty { return tr("Choose at least one app.") }
-    if missing.isEmpty { return polish ? "Profil \(title) już istnieje." : "\(title) already exists." }
+    if name.hasSuffix("-") || !isValidProfileName(name) { return tr("A name cannot end with a hyphen") }
+    if chosen.isEmpty { return tr("Choose at least one app") }
+    if missing.isEmpty { return polish ? "Profil \(title) już istnieje" : "\(title) already exists" }
     return nil
   }
 
@@ -207,6 +238,11 @@ struct ProfileDraft {
 
 /// What the panel's controls do; the menu bar item supplies these.
 struct PanelActions {
+  var menu: (MenuTarget?, Int?) -> Void = { _, _ in }
+  var preview: (Row) -> Void = { _ in }
+  var back: () -> Void = {}
+  var filter: (String) -> Void = { _ in }
+  var editName: (String) -> Void = { _ in }
   var open: (Row) -> Void = { _ in }
   var quitInstance: (Row) -> Void = { _ in }
   var toggleFavourite: (Row) -> Void = { _ in }
@@ -220,10 +256,9 @@ struct PanelActions {
   var toggleShortcut: () -> Void = {}
   var toggleAskCodex: () -> Void = {}
   var setMenuBarProfile: (MenuBarProfile) -> Void = { _ in }
-  var openDropdown: (String?) -> Void = { _ in }  // opens a setting's menu by its id, or puts it away
+  var setTheme: (PanelTheme) -> Void = { _ in }
   var setLanguage: (String?) -> Void = { _ in }
   var confirmRemoval: () -> Void = {}
-  var cancelRemoval: () -> Void = {}
   var quit: () -> Void = {}
 }
 
@@ -234,8 +269,9 @@ struct Removal {
   var folders: [String] = []  // what goes to the Trash
   var failure: String? = nil  // why moving them went wrong
 
-  init(_ row: Row) {
+  init(_ row: Row, sample: Bool = false) {
     self.row = row
+    if sample { folders = [row.profile.configDir, row.profile.dataDir]; running = row.running; return }
     running = runningInstance(of: row.app, profile: row.profile) != nil
     folders = [row.profile.configDir, row.profile.dataDir].filter { FileManager.default.fileExists(atPath: $0) }
   }
@@ -251,18 +287,19 @@ struct Removal {
     if let failure { return failure }
     guard running else { return nil }
     return polish
-      ? "\(row.app.name) \(row.profile.title) jest uruchomiony. Najpierw go zakończ."
-      : "\(row.app.name) \(row.profile.title) is running. Quit it first."
+      ? "\(row.app.name) \(row.profile.title) jest uruchomiony. Najpierw go zakończ"
+      : "\(row.app.name) \(row.profile.title) is running. Quit it first"
   }
 }
 
 /// The settings as the panel shows them.
 struct PanelSettings {
+  var conflict = false
   var logos = showLogos
   var login = SMAppService.mainApp.status == .enabled
   var shortcut = shortcutOn
   var askCodex = Twinkle.askCodex
   var menuBar = menuBarProfile
+  var theme = PanelTheme.saved()
   var language = pickedLanguage  // nil follows the Mac
-  var dropdown: String? = nil  // the id of the setting whose menu is open
 }

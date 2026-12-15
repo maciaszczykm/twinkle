@@ -4,17 +4,50 @@ import AppKit
 import ServiceManagement
 
 extension Switcher {
+  func select(_ row: Row) {
+    selected = row.id
+    window?.makeFirstResponder(nil)
+    render()
+  }
+  func back() {
+    draft = nil
+    removal = nil
+    settingsShown = false
+    launchFailure = nil
+    render()
+  }
+  func filter(_ text: String) {
+    query = text
+    let matches = rows
+    if !matches.contains(where: { $0.id == selected }) {
+      selected = matches.first { $0.id == frontRow }?.id ?? matches.first?.id
+    }
+    render()
+  }
+  func editName(_ text: String) {
+    draft?.name = ""
+    draft?.type(text)
+    render()
+  }
   func open(_ row: Row) {
     guard row.hasDesktopApp else { return }
     // A launch that fails is told to the user here; from the command line it goes to standard error.
-    reportLaunchFailure = { app, _, error in
+    reportLaunchFailure = { [weak self] app, profile, error in
+      let id = rowID(app, profile)
       DispatchQueue.main.async {
-        let alert = NSAlert()
-        alert.messageText =
-          polish ? "Nie udało się otworzyć aplikacji \(app.name)." : "\(app.name) could not be opened."
-        alert.informativeText = error.localizedDescription
-        NSApp.activate(ignoringOtherApps: true)
-        alert.runModal()
+        guard let self else { return }
+        if let window = self.window,
+          self.draft != nil || self.removal != nil || self.settingsShown || self.menuTarget != nil
+        {
+          NSAlert(error: error).beginSheetModal(for: window)
+          return
+        }
+        if self.window == nil { self.show() }
+        self.query = ""
+        self.settingsShown = false
+        self.selected = id
+        self.launchFailure = error.localizedDescription
+        self.render()
       }
     }
     close { Twinkle.open(row.app, profile: row.profile) }
@@ -35,8 +68,8 @@ extension Switcher {
 
   /// Shows the settings in the panel, or puts them away. They take the new profile form's place.
   func showSettings() {
+    launchFailure = nil
     settingsShown = draft != nil || removal != nil || !settingsShown
-    dropdown = nil
     draft = nil
     removal = nil
     render()
@@ -44,10 +77,10 @@ extension Switcher {
 
   /// Shows the new profile form in the panel, or puts it away.
   func toggleDraft() {
+    launchFailure = nil
     draft = draft == nil ? ProfileDraft() : nil
     settingsShown = false
     removal = nil
-    selected = nil
     render()
   }
 
@@ -77,6 +110,7 @@ extension Switcher {
     }
     self.draft = nil
     sections = loadSections()
+    query = ""
     selected = created.first.map { "\($0.name) \(draft.title)" }
     render()
   }
@@ -88,12 +122,6 @@ extension Switcher {
     draft = nil
     settingsShown = false
     selected = row.id
-    render()
-  }
-
-  func cancelRemoval() {
-    removal = nil
-    selected = nil
     render()
   }
 
@@ -115,6 +143,7 @@ extension Switcher {
       return render()
     }
     removal = nil
+    query = ""
     selected = nil
     reload()
   }
@@ -131,21 +160,16 @@ extension Switcher {
   /// Switches the panel between the apps' logos and their names.
   @objc func toggleLogos() {
     UserDefaults.standard.set(!showLogos, forKey: showLogosKey)
-    render()
+    reload()
   }
 
   /// Turns ⌃⌥T on or off. If another app holds those keys, it stays off and says so.
   func toggleShortcut() {
+    conflict = false
     let on = !shortcutOn
     if on && !setShortcut({ [weak self] in self?.toggle() }) {
       setShortcut(nil)
-      let alert = NSAlert()
-      alert.messageText =
-        polish
-        ? "Nie udało się włączyć skrótu \(shortcutTitle)." : "The \(shortcutTitle) shortcut could not be turned on."
-      alert.informativeText = tr("Another app may be using it.")
-      NSApp.activate(ignoringOtherApps: true)
-      alert.runModal()
+      conflict = true
       return render()
     }
     if !on { setShortcut(nil) }
@@ -166,9 +190,9 @@ extension Switcher {
     render()
   }
 
-  /// Opens the menu of a setting, by its id, or puts it away with nil.
-  func openDropdown(_ id: String?) {
-    dropdown = id
+  func setTheme(_ theme: PanelTheme, defaults: UserDefaults = .standard) {
+    defaults.set(theme.rawValue, forKey: PanelTheme.key)
+    window?.appearance = theme.appearance
     render()
   }
 

@@ -4,14 +4,13 @@ import AppKit
 import SwiftUI
 
 extension Row {
-  /// How used up the account is, by its fullest limit. A single model's limit does not count.
-  var level: Int { Palette.level(account.overallUsage.map(\.percent).max() ?? 0) }
-
-  /// Green, amber or red, by how used up the account is.
-  var levelColor: Color { [Palette.green, Palette.amber, Palette.red][level] }
-
   /// The account's email, or whether it is signed in when no email is known.
   var who: String { account.email ?? tr(account.signedIn ? "Signed in" : "Not signed in") }
+
+  var plan: String? {
+    guard let name = account.plan?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+    return name
+  }
 
   /// The profile's name. Without its logo, the app is named in front of it.
   func heading(showLogos: Bool) -> String { showLogos ? profile.title : "\(app.name) · \(profile.title)" }
@@ -22,6 +21,7 @@ extension Row {
       polish ? "\(app.name), profil \(profile.title)" : "\(app.name), \(profile.title) profile",
       tr(running ? "running" : "not running"),
     ]
+    if let plan { parts.insert(plan, at: 0) }
     if let email = account.email { parts.insert(email, at: 0) }
     if account.email == nil, account.signedIn {
       parts.append(tr("sign in to Claude Code with this profile to see its email and plan"))
@@ -43,414 +43,369 @@ func usageHelp(_ window: UsageWindow) -> String {
   return ["\(name) \(Int(window.percent.rounded()))%", window.caption].compactMap { $0 }.joined(separator: " · ")
 }
 
-/// A usage bar: a track, filled to the percentage in green, amber or red. It fills as the panel
-/// opens, `delay` after the first bar does, and a red one glows.
-struct UsageBar: View {
-  let percent: Double
-  let width: CGFloat
-  var height: CGFloat = 4
-  var delay: Double = 0
-  @ViewState private var filled = !panelMoves
-
-  var body: some View {
-    let level = Palette.level(percent)
-    ZStack(alignment: .leading) {
-      Capsule().fill(Color.white.opacity(0.12)).frame(width: width, height: height)
-      Capsule().fill(Palette.bar(level))
-        .frame(width: filled ? width * min(max(percent, 0), 100) / 100 : 0, height: height)
-        .modifier(Breathing(color: Palette.red, on: level == 2))
-    }
-    .onAppear {
-      guard !filled else { return }
-      withAnimation(.easeOut(duration: Opening.fill).delay(Opening.start + delay)) { filled = true }
-    }
+extension Row {
+  func status(front: Bool) -> String {
+    if !hasDesktopApp { return tr("CLI only") }
+    return tr(front ? "Frontmost" : running ? "Running" : "Closed")
+  }
+  var source: String {
+    if app.kind == .claude { return account.usage.contains { $0.resetsAt != nil } ? "Claude · Claude Code" : "Claude" }
+    return account.usageAsOf != nil && liveCodexUsage[profile.configDir] == nil ? tr("Codex log") : "Codex"
+  }
+  var stale: String? {
+    guard let date = account.usageAsOf, Date().timeIntervalSince(date) > 900 else { return nil }
+    let formatter = Calendar.current.isDateInToday(date) ? timeOnly : dayAndTime
+    return tr("Updated") + " " + formatter.string(from: date)
   }
 }
 
-/// One usage limit in a row, over a bar: the time left until it resets at the bar's start and
-/// the percentage used at its end, so that both line up down the rows. Which limit it is stands
-/// above the column. The slot is kept when the account has no such limit.
-struct UsageColumn: View {
-  let window: UsageWindow?
-  var labelColor = Palette.label
-  var delay: Double = 0
-  static let width: CGFloat = 58
-
-  var body: some View {
-    VStack(alignment: .trailing, spacing: 4) {
-      if let window {
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
-          // Without a known reset time the percentage stands alone.
-          Text(window.timeLeft() ?? "").foregroundStyle(labelColor)
-          Spacer(minLength: 0)
-          Text("\(Int(window.percent.rounded()))%").fontWeight(.medium).foregroundStyle(Palette.text)
-        }
-        .font(.system(size: 11.5)).monospacedDigit().lineLimit(1)
-        UsageBar(percent: window.percent, width: Self.width, delay: delay)
-      }
-    }
-    .frame(width: Self.width, alignment: .trailing)
-    .help(window.map(usageHelp) ?? "")
+extension UsageWindow {
+  var compactTitle: String {
+    let name = label == "5h" ? (polish ? "5 godz." : "5 hr") : isWeek ? tr("Week") : title
+    return [model, name].compactMap { $0 }.joined(separator: " · ")
+  }
+  func countdown(at now: Date) -> String {
+    guard let resetsAt else { return resetNote(at: now) == nil ? "" : tr("Reset complete") }
+    if resetsAt <= now { return tr("Awaiting data") }
+    if isWeek || resetsAt.timeIntervalSince(now) >= 86400 { return dayAndTime.string(from: resetsAt) }
+    let minutes = Int(ceil(resetsAt.timeIntervalSince(now) / 60))
+    let hours = minutes / 60
+    var units: [String] = []
+    if hours > 0 { units.append("\(hours)" + (polish ? " godz." : "h")) }
+    if minutes % 60 != 0 { units.append("\(minutes%60)" + (polish ? " min" : "m")) }
+    return (polish ? "za " : "in ") + units.joined(separator: " ")
+  }
+  func remaining(at now: Date) -> String {
+    let left = max(0, 100 - Int(percent.rounded()))
+    return [elapsedText(at: now), polish ? "Pozostało \(left)% limitu" : "\(left)% remaining"].compactMap { $0 }.joined(
+      separator: " · ")
+  }
+  func elapsedText(at now: Date) -> String? {
+    guard let fraction = passed(at: now) else { return nil }
+    let p = Int((fraction * 100).rounded())
+    return polish ? "Minęło \(p)% czasu" : "\(p)% elapsed"
   }
 }
 
-/// One usage limit on the card: its name and reset time, the percentage, a bar as wide as the
-/// card, and how usage stands against time. A tick on the bar marks how much of the window has
-/// passed; it and the line below are left out when the reset time is not known. The tick lands
-/// once the bar has filled.
-struct PaceBar: View {
+struct UsageLine: View {
+  @Environment(\.surfaceColors) private var colors
   let window: UsageWindow
-  var labelColor = Palette.label
-  var delay: Double = 0
-  private static let height: CGFloat = 6
-  @ViewState private var landed = !panelMoves
+  let expanded: Bool
+  let now: Date
+  let profileID: String
+  let driftIndex: Int
+  @ViewState private var renewal = 0
+  @ViewState private var hovered = false
+  @ViewState private var wave = 0.0
+  @ViewState private var lastWave = Date.distantPast
+  @Environment(\.accessibilityReduceMotion) private var reduce
 
+  private func play() {
+    guard panelMoves && !reduce else { return }
+    guard Date().timeIntervalSince(lastWave) > 0.4 else { return }
+    lastWave = Date()
+    withAnimation(.easeInOut(duration: 0.54)) { wave += 1 }
+  }
   var body: some View {
-    // The bar's frame is as tall as its tick, so little more is needed around it.
-    VStack(alignment: .leading, spacing: 1) {
+    let warning = Palette.warning(window.percent)
+    let reset = window.countdown(at: now)
+    let value = "\(Int(window.percent.rounded()))%"
+    VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
-        (Text(window.title).fontWeight(.medium).foregroundStyle(Palette.text)
-          + Text(window.resetNote().map { " · \($0)" } ?? "").foregroundStyle(labelColor))
-          .lineLimit(1)
+        Text(value).font(.system(size: 21, weight: .semibold)).tracking(-0.65)
+          .foregroundStyle(warning ? colors.red : colors.text)
+          .frame(width: 55, alignment: .leading).minimumScaleFactor(0.82)
+        Text(window.compactTitle).font(.system(size: 12.5, weight: .medium))
         Spacer(minLength: 0)
-        Text("\(Int(window.percent.rounded()))%").fontWeight(.semibold).monospacedDigit().foregroundStyle(Palette.text)
-      }
-      .font(.system(size: 12))
-      GeometryReader { space in
-        ZStack(alignment: .leading) {
-          UsageBar(percent: window.percent, width: space.size.width, height: Self.height, delay: delay)
-          if let passed = window.passed() {
-            RoundedRectangle(cornerRadius: 1).fill(Palette.text).frame(width: 2, height: 12)
-              .offset(x: min(max(space.size.width * passed - 1, 0), space.size.width - 2), y: landed ? 0 : -5)
-              .opacity(landed ? 1 : 0)
+        Text(hovered ? window.elapsedText(at: now) ?? tr("Unknown reset time") : reset).font(.system(size: 12))
+          .foregroundStyle(
+            hovered ? colors.green : colors.muted
+          )
+          .layoutPriority(1)
+      }.lineLimit(1).frame(height: 25)
+      Meter(percent: window.percent, elapsed: window.passed(at: now), wave: wave)
+        .animation(panelMoves && !reduce ? .easeInOut(duration: 0.44) : nil, value: window.percent)
+        .background(alignment: .bottom) {
+          Drift(percent: window.percent, index: driftIndex).id(renewal).id(profileID)
+        }
+        .onAppear(perform: play)
+        .onChange(of: profileID) { play() }
+        .onChange(of: window.resetsAt) { old, new in
+          if let old, old <= now, new != old {
+            renewal += 1
+            play()
           }
         }
-        .frame(height: 12)
+      if expanded {
+        Text(window.remaining(at: now)).font(.system(size: 11.5)).foregroundStyle(colors.muted).padding(.top, 3)
       }
-      .frame(height: 12)
-      if let note = window.paceNote() {
-        Text(note).font(.system(size: 11)).foregroundStyle(labelColor).lineLimit(1).minimumScaleFactor(0.8)
-      }
-    }
-    .help(usageHelp(window))
-    .onAppear {
-      guard !landed else { return }
-      withAnimation(.easeOut(duration: 0.2).delay(Opening.start + delay + Opening.fill - 0.1)) { landed = true }
-    }
+    }.monospacedDigit().contentShape(Rectangle()).onHover { hovered = $0 }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel([window.compactTitle, value, reset, window.remaining(at: now)].joined(separator: ", "))
+      .accessibilityHint(window.paceNote(at: now) ?? "")
+      .help([usageHelp(window), window.remaining(at: now)].joined(separator: " · "))
   }
 }
 
-/// The account's plan, in an outlined chip. On a tinted row or card it takes that tint.
-struct PlanChip: View {
-  let plan: String
-  var tint: Int? = nil  // the usage level it is tinted by, when it stands on a tint
-
-  private var text: Color {
-    tint.map { [Palette.runningKey, Palette.runningAmberKey, Palette.runningRedKey][$0] } ?? Palette.key
+struct ProfileCard: View {
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.colorSchemeContrast) private var contrast
+  private var limelight: Bool { scheme == .light }
+  private var colors: SurfaceColors {
+    guard limelight else { return .defaultValue }
+    if contrast == .increased {
+      let base = SurfaceColors.limelight
+      return SurfaceColors(
+        panel: base.panel, text: .white, muted: .white, green: base.green, red: base.red, track: .white)
+    }
+    return .limelight
   }
-  private var outline: Color {
-    tint.map { [Palette.green, Palette.amber, Palette.red][$0].opacity(0.45) } ?? Palette.chip
-  }
 
-  var body: some View {
-    Text(plan).font(.system(size: 10, weight: .medium)).foregroundStyle(text).lineLimit(1)
-      .padding(.horizontal, 4).padding(.vertical, 0.5)
-      .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(outline, lineWidth: 1) }
-      .fixedSize()
-  }
-}
-
-/// What stands at the start of an account: the app's logo with a dot on its corner while it is
-/// running, or, with logos off, the dot alone: filled while running, a hollow ring while not.
-/// A running dot gives off a light in its colour, which breathes.
-struct AppMark: View {
   let row: Row
   let icon: NSImage?
-  let showLogos: Bool
-  let size: CGFloat
-  let backdrop: Color  // cuts the dot out of the logo
-
-  var body: some View {
-    if showLogos {
-      ZStack(alignment: .bottomTrailing) {
-        Group {
-          if let icon { Image(nsImage: icon).resizable() }
-        }
-        .frame(width: size, height: size)
-        if row.running {
-          ZStack {
-            Circle().fill(backdrop).frame(width: 10, height: 10)
-            Circle().fill(row.levelColor).frame(width: 7, height: 7).modifier(Breathing(color: row.levelColor))
-          }
-        }
-      }
-    } else {
-      Group {
-        if row.running {
-          Circle().fill(row.levelColor).frame(width: 7, height: 7)
-            .background { Circle().fill(row.levelColor.opacity(0.18)).frame(width: 13, height: 13) }
-            .modifier(Breathing(color: row.levelColor))
-        } else {
-          Circle().strokeBorder(Palette.muted.opacity(0.7), lineWidth: 1).frame(width: 7, height: 7)
-        }
-      }
-      .frame(width: 7, height: 24)
-    }
-  }
-}
-
-/// The profile's name, its plan and a star for a favourite, over the account's email.
-struct AccountText: View {
-  let row: Row
-  let favourite: Bool
-  let showLogos: Bool
-  var nameSize: CGFloat = 13
-  var nameWeight: Font.Weight = .medium
-  var secondary = Palette.muted
-  var tint: Int? = nil  // the usage level of the tint it stands on, if any
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(spacing: 6) {
-        Text(row.heading(showLogos: showLogos)).font(.system(size: nameSize, weight: nameWeight))
-          .foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
-        if let plan = row.account.plan { PlanChip(plan: plan, tint: tint) }
-        if favourite {
-          Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Palette.amber)
-        }
-      }
-      Text(row.who).font(.system(size: 11)).foregroundStyle(secondary).lineLimit(1).truncationMode(.tail)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-/// What can be done to an account besides opening it, shown under the pointer: make it a
-/// favourite, quit it while it is running, delete it while it is not. The default profile stays.
-struct RowActions: View {
-  let row: Row
-  let favourite: Bool
+  let front: Bool
   let actions: PanelActions
+  let slots: Int
+  let reserveTimestamp: Bool
+  let refreshing: Bool
+  let now: Date
 
-  var body: some View {
-    HStack(spacing: 4) {
-      RowAction(
-        symbol: favourite ? "star.fill" : "star", tint: favourite ? Palette.amber : nil, lit: Palette.amber,
-        help: tr(favourite ? "Remove from Favourites" : "Add to Favourites")
-      ) { actions.toggleFavourite(row) }
-      if row.running {
-        RowAction(
-          symbol: "xmark.circle", tint: nil, lit: Palette.text, help: (polish ? "Zakończ " : "Quit ") + row.app.name
-        ) {
-          actions.quitInstance(row)
+  // 12 pt inset, 44 pt per meter and 6 pt between them.
+  private var readingHeight: CGFloat { slots == 0 ? 55 : CGFloat(slots * 50 + 6) }
+
+  @ViewBuilder private var readings: some View {
+    let showPace = slots > row.account.usage.count
+    if row.account.usage.isEmpty {
+      VStack(alignment: .leading, spacing: 5) {
+        if refreshing && row.account.signedIn {
+          Text(tr("Updating…")).fontWeight(.medium)
+        } else {
+          Text(
+            tr(
+              row.account.signedIn
+                ? "No usage data for this profile yet"
+                : row.hasDesktopApp ? "Open the desktop app to sign in" : "Sign in using the command line")
+          )
+          .font(.system(size: 12.5)).foregroundStyle(colors.muted)
         }
-      } else if !row.profile.isDefault {
-        RowAction(symbol: "trash", tint: nil, lit: Palette.red, help: tr("Delete Profile…")) { actions.delete(row) }
-      }
+      }.frame(minHeight: 55)
+    } else {
+      VStack(spacing: showPace ? 22 : 6) {
+        ForEach(row.account.usage.indices, id: \.self) { i in
+          UsageLine(
+            window: row.account.usage[i], expanded: showPace, now: now, profileID: row.id,
+            driftIndex: i)
+        }
+      }.padding(.top, 12)
     }
   }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 8) {
+        if let icon {
+          Image(nsImage: icon).resizable().frame(width: 38, height: 38).accessibilityLabel(row.app.name)
+        }
+        VStack(alignment: .leading, spacing: 0) {
+          Text(row.heading(showLogos: icon != nil)).font(.system(size: 16, weight: .semibold)).tracking(-0.3)
+            .lineLimit(1).truncationMode(.middle).frame(height: 20).help(row.details)
+          HStack(spacing: 3) {
+            Text(row.who).allowsTightening(true).minimumScaleFactor(0.92).truncationMode(.middle)
+            if let plan = row.plan { Text("· \(plan)").layoutPriority(1) }
+          }
+          .font(.system(size: 12)).foregroundStyle(colors.muted).lineLimit(1).frame(height: 18)
+          .help(row.details + " · " + row.source)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if row.hasDesktopApp {
+          ProfileSwitch(row: row, front: front) { actions.open(row) }
+            .fixedSize()
+            .padding(.leading, 10)
+            .padding(.trailing, 4)
+        } else {
+          Text(tr("CLI only")).font(.system(size: 11.5, weight: .medium)).foregroundStyle(colors.muted).fixedSize()
+        }
+      }
+      if row.account.usage.count > slots {
+        ScrollView { readings }.frame(height: readingHeight).id(row.id)
+      } else {
+        readings.frame(height: readingHeight)
+      }
+      Group {
+        if let stale = row.stale {
+          Label(stale, systemImage: "clock").font(.system(size: 11.5)).foregroundStyle(colors.muted).padding(.top, 6)
+        } else if reserveTimestamp {
+          Color.clear.frame(height: 20)
+        }
+      }.frame(height: reserveTimestamp ? 20 : nil)
+    }.padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 11)
+      .background {
+        ZStack(alignment: .top) {
+          Palette.card
+          if limelight {
+            GeometryReader { bounds in
+              RadialGradient(
+                colors: [Palette.highlight, .clear], center: UnitPoint(x: 0.9, y: 0), startRadius: 0,
+                endRadius: min(218, bounds.size.height)
+              )
+              .scaleEffect(x: 1, y: 0.76, anchor: .top)
+            }
+          } else {
+            RadialGradient(
+              colors: [colors.green.opacity(0.10), .clear], center: UnitPoint(x: 0.8, y: 0), startRadius: 0,
+              endRadius: 150)
+          }
+          SelectionLight(profileID: row.id)
+          CardEdge().allowsHitTesting(false).accessibilityHidden(true)
+        }.clipShape(RoundedRectangle(cornerRadius: 12))
+      }.padding(.horizontal, 1)
+      .foregroundStyle(colors.text)
+      .tint(colors.green)
+      .environment(\.surfaceColors, colors)
+  }
+
 }
 
-/// One account as a row: its mark, the profile and its plan over the email, and a column per
-/// usage limit. A running row is tinted by its usage, fading out towards its end. Under the
-/// pointer the row lights up and leans a little to the right, and the less common actions
-/// appear where the usage is.
 struct RowView: View {
+  @Environment(\.colorScheme) private var scheme
   let row: Row
   let icon: NSImage?
   let selected: Bool
-  let actions: PanelActions
-  @ViewState private var hovered: Bool
-
-  // Settings are handed in, not read from here, so that a change to one redraws the row at once.
+  let front: Bool
   let favourite: Bool
-  let showLogos: Bool
+  let actions: PanelActions
+  let columns: UsageColumns
+  var hovered = false
+  var menuOpen = false
+  @ViewState private var inside = false
 
-  var columns = UsageColumns()  // the usage columns the panel shows
-  var delay: Double = 0  // how long after the panel's first bar this row's bars fill
-
-  init(
-    row: Row, icon: NSImage?, selected: Bool, favourite: Bool, showLogos: Bool, actions: PanelActions,
-    hovered: Bool = false, columns: UsageColumns = UsageColumns(), delay: Double = 0
-  ) {
-    self.columns = columns
-    self.delay = delay
-    self.favourite = favourite
-    self.showLogos = showLogos
-    self.row = row
-    self.icon = icon
-    self.selected = selected
-    self.actions = actions
-    _hovered = ViewState(wrappedValue: hovered)
+  private func number(_ window: UsageWindow?, width: CGFloat) -> some View {
+    Text(window.map { "\(Int($0.percent.rounded()))%" } ?? "—")
+      .monospacedDigit().foregroundStyle(Palette.warning(window?.percent ?? 0) ? Palette.red : Palette.text)
+      .frame(width: width, alignment: .trailing)
+      .help(window.map(usageHelp) ?? "")
   }
-
-  private var lit: Bool { selected || hovered }
-
-  /// What a logo's dot is cut out with: close to the row's fill where the logo stands.
-  private var backdrop: Color {
-    row.running
-      ? [Palette.running, Palette.runningAmber, Palette.runningRed][row.level] : lit ? Palette.lit : Palette.panel
-  }
-
-  /// A running row's tint, a little brighter while lit; any other row is filled only while lit.
-  private var background: some View {
-    ZStack {
-      if row.running {
-        RoundedRectangle(cornerRadius: 8).fill(Palette.rowTint(row.level))
-        RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(lit ? 0.06 : 0))
-      } else {
-        RoundedRectangle(cornerRadius: 8).fill(Palette.lit.opacity(lit ? 1 : 0))
+  var body: some View {
+    HStack(spacing: 0) {
+      Button {
+        actions.preview(row)
+      } label: {
+        HStack(spacing: 7) {
+          Group {
+            if front {
+              HStack(spacing: 2) {
+                ForEach([6, 12, 8], id: \.self) { h in Capsule().frame(width: 2, height: CGFloat(h)) }
+              }.foregroundStyle(Palette.green)
+            } else {
+              Image(systemName: row.running ? "circle.fill" : "circle").font(.system(size: 7)).foregroundStyle(
+                Palette.muted)
+            }
+          }.frame(width: 14)
+          if let icon { Image(nsImage: icon).resizable().frame(width: 30, height: 30).accessibilityHidden(true) }
+          VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+              Text(row.heading(showLogos: icon != nil)).font(.system(size: 13, weight: .medium)).truncationMode(.middle)
+              if favourite { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(Palette.green) }
+              if row.stale != nil { Image(systemName: "clock").font(.system(size: 10)) }
+            }
+            HStack(spacing: 3) {
+              Text(row.hasDesktopApp ? row.who : tr("CLI only")).truncationMode(.middle)
+              if let plan = row.plan {
+                Text("· \(plan)").layoutPriority(1)
+              }
+            }.font(.system(size: 11.5)).foregroundStyle(Palette.muted)
+          }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+        }.padding(.leading, 7).frame(height: 47).contentShape(Rectangle())
+      }.buttonStyle(.plain).help(row.details)
+        .accessibilityLabel([tr("Preview"), row.details, row.status(front: front)].joined(separator: ", "))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+      if columns.width > 0 {
+        Button {
+          actions.preview(row)
+        } label: {
+          HStack(spacing: 0) {
+            let usage = row.account.overallUsage
+            if columns.short { number(usage.first { !$0.isWeek }, width: UsageColumns.shortWidth) }
+            if columns.week { number(usage.first { $0.isWeek }, width: UsageColumns.weekWidth) }
+          }.font(.system(size: 12)).frame(height: 40).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(tr("Preview") + " · " + row.heading(showLogos: false))
+          .accessibilityValue(row.account.overallUsage.map(usageHelp).joined(separator: ", "))
       }
+      IconButton(symbol: "arrow.up.right", help: tr("Open") + " · " + row.heading(showLogos: false)) {
+        actions.open(row)
+      }
+      .disabled(!row.hasDesktopApp).padding(.leading, 3)
+      MoreButton(
+        help: tr("More") + " · " + row.heading(showLogos: false), target: .profile(row.id), active: menuOpen,
+        actions: actions)
+    }.padding(.trailing, 2).frame(height: 47)
+      .background {
+        RoundedRectangle(cornerRadius: 9).fill(
+          selected
+            ? (scheme == .light ? Palette.selection : Palette.green.opacity(0.105))
+            : inside || hovered ? Palette.lit : .clear
+        )
+        .animation(panelMoves ? .easeOut(duration: 0.18) : nil, value: inside)
+        .animation(panelMoves ? .easeOut(duration: 0.28) : nil, value: selected)
+        if selected {
+          SelectionLight(profileID: row.id, compact: true)
+            .transition(.opacity.animation(panelMoves ? .easeOut(duration: 0.22) : nil))
+        }
+      }
+      .overlay(alignment: .leading) { if selected { Capsule().fill(Palette.green).frame(width: 2, height: 24) } }
+      .contentShape(Rectangle()).onHover { inside = $0 }.contextMenu { menu }
+  }
+  private var menu: some View {
+    let items = row.commands(favourite: favourite, actions: actions)
+    return ForEach(items.indices, id: \.self) { i in
+      let item = items[i]
+      Button(item.title, systemImage: item.symbol, role: item.destructive ? .destructive : nil, action: item.run)
     }
   }
+}
 
-  /// Secondary text, leaning towards a running row's tint.
-  private func secondary(_ plain: Color) -> Color {
-    row.running ? [Palette.runningMuted, Palette.runningAmberMuted, Palette.runningRedMuted][row.level] : plain
-  }
+/// Both labels participate in layout, so pointing at the switch never moves the arrow or title.
+struct ProfileSwitch: View {
+  let row: Row
+  let front: Bool
+  let open: () -> Void
+  @ViewState private var hovered = false
+  @FocusState private var focused: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduce
 
   var body: some View {
-    Button(action: { actions.open(row) }) {
-      HStack(spacing: 10) {
-        AppMark(row: row, icon: icon, showLogos: showLogos, size: 28, backdrop: backdrop)
-        AccountText(
-          row: row, favourite: favourite, showLogos: showLogos, secondary: secondary(Palette.muted),
-          tint: row.running ? row.level : nil)
-        Group {
-          if !row.account.signedIn {
-            Text(tr("Sign in")).font(.system(size: 11)).foregroundStyle(Palette.key)
-          } else {
-            HStack(spacing: 10) {
-              if columns.short {
-                UsageColumn(
-                  window: row.account.overallUsage.first { !$0.isWeek }, labelColor: secondary(Palette.label),
-                  delay: delay)
-              }
-              if columns.week {
-                UsageColumn(
-                  window: row.account.overallUsage.first(where: \.isWeek), labelColor: secondary(Palette.label),
-                  delay: delay + Opening.step)
+    let name = row.status(front: front)
+    let action = tr(row.account.signedIn ? "Open" : "Sign in")
+    let reveal = hovered || focused || (stillPanel && CommandLine.arguments.contains("--hover-switch"))
+    let shift: CGFloat = panelMoves && !reduce ? 3 : 0
+    Button(action: open) {
+      HStack(spacing: 7) {
+        ZStack {
+          Group {
+            if front {
+              Crest(label: name)
+            } else {
+              HStack(spacing: 5) {
+                Image(systemName: row.running ? "circle.fill" : "circle").font(.system(size: 7))
+                Text(name)
               }
             }
-          }
+          }.opacity(reveal ? 0 : 1).offset(y: reveal ? -shift : 0)
+          Text(action).opacity(reveal ? 1 : 0).offset(y: reveal ? 0 : shift)
         }
-        // Never narrower than one column: "Sign in" and the row's buttons stand here too.
-        .frame(width: max(columns.width, UsageColumn.width), alignment: .trailing)
-        .opacity(hovered ? 0 : 1)  // the row's buttons take the usage's place
+        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+          .offset(x: reveal ? shift / 3 : 0, y: reveal ? -shift / 3 : 0)
       }
-      .offset(x: lit ? 2 : 0)
-      .padding(.horizontal, 8).padding(.vertical, 7)
-      .background { background }
+      .font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.switchInk)
+      .padding(.horizontal, 11).frame(height: 30)
+      .background(Palette.switchFill, in: RoundedRectangle(cornerRadius: 8))
       .contentShape(Rectangle())
-      .animation(panelMoves ? .easeOut(duration: 0.15) : nil, value: lit)
+      .animation(shift > 0 ? .easeInOut(duration: 0.16) : nil, value: reveal)
     }
     .buttonStyle(.plain)
-    .disabled(!row.hasDesktopApp)
-    .help(row.details)
-    // Beside the button, not inside it, so that their clicks are their own. They stand where
-    // the usage is, which is hidden meanwhile.
-    .overlay(alignment: .trailing) {
-      if hovered { RowActions(row: row, favourite: favourite, actions: actions).padding(.trailing, 6) }
-    }
+    .focused($focused)
     .onHover { hovered = $0 }
-  }
-}
-
-/// The account whose window is in front, as a card above the rows: outlined in the colour of
-/// its usage and tinted the same way, both fading towards the far corner, with each limit
-/// written out and set against the time that has passed.
-struct FrontCard: View {
-  let row: Row
-  let icon: NSImage?
-  let selected: Bool
-  let actions: PanelActions
-  @ViewState private var hovered: Bool
-
-  let favourite: Bool
-  let showLogos: Bool
-
-  init(
-    row: Row, icon: NSImage?, selected: Bool, favourite: Bool, showLogos: Bool, actions: PanelActions,
-    hovered: Bool = false
-  ) {
-    self.favourite = favourite
-    self.showLogos = showLogos
-    self.row = row
-    self.icon = icon
-    self.selected = selected
-    self.actions = actions
-    _hovered = ViewState(wrappedValue: hovered)
-  }
-
-  private var lit: Bool { selected || hovered }
-
-  /// What a logo's dot is cut out with: close to the card's fill where the logo stands.
-  private var backdrop: Color { [Palette.running, Palette.runningAmber, Palette.runningRed][row.level] }
-
-  /// The card is tinted by the account's fullest limit, like a running row, and brighter while lit.
-  private var background: some View {
-    ZStack {
-      RoundedRectangle(cornerRadius: 10).fill(Palette.cardTint(row.level))
-      RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(lit ? 0.05 : 0))
-    }
-  }
-
-  /// Secondary text, leaning towards the card's tint.
-  private var secondary: Color {
-    [Palette.runningMuted, Palette.runningAmberMuted, Palette.runningRedMuted][row.level]
-  }
-
-  var body: some View {
-    Button(action: { actions.open(row) }) {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 10) {
-          AppMark(row: row, icon: icon, showLogos: showLogos, size: 34, backdrop: backdrop)
-          AccountText(
-            row: row, favourite: favourite, showLogos: showLogos, nameSize: 15, nameWeight: .semibold,
-            secondary: secondary, tint: row.level)
-        }
-        if !row.account.signedIn {
-          Text(tr("Sign in")).font(.system(size: 11)).foregroundStyle(Palette.key)
-        } else {
-          ForEach(Array(row.account.usage.enumerated()), id: \.element.id) { entry in
-            PaceBar(window: entry.element, labelColor: secondary, delay: Double(entry.offset) * Opening.step)
-          }
-        }
-      }
-      .padding(12)
-      .background { background }
-      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.cardOutline(row.level), lineWidth: 1) }
-      .contentShape(Rectangle())
-      .animation(panelMoves ? .easeOut(duration: 0.15) : nil, value: lit)
-    }
-    .buttonStyle(.plain)
-    .disabled(!row.hasDesktopApp)
-    .help(row.details)
-    // In the card's corner, beside the button, so that their clicks are their own.
-    .overlay(alignment: .topTrailing) {
-      if hovered { RowActions(row: row, favourite: favourite, actions: actions).padding(8) }
-    }
-    .onHover { hovered = $0 }
-  }
-}
-
-/// One of a row's actions: a small symbol that takes its colour under the pointer.
-struct RowAction: View {
-  let symbol: String
-  let tint: Color?  // its colour at rest, when not the usual grey
-  let lit: Color
-  let help: String
-  let action: () -> Void
-  @ViewState private var hovered = false
-
-  var body: some View {
-    Button(action: action) {
-      Image(systemName: symbol).font(.system(size: 13))
-        .foregroundStyle(hovered ? lit : tint ?? Palette.key)
-        .frame(width: 24, height: 24).contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .onHover { hovered = $0 }
-    .help(help)
+    .accessibilityLabel(action + " · " + row.heading(showLogos: false))
+    .accessibilityValue(name)
   }
 }

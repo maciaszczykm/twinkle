@@ -154,6 +154,7 @@ func runCommandLine() {
     exit(0)
   }
 
+  if arguments.first == "--snapshot" || arguments.first == "--snapshot-label" { return }
   switch parseCommandLine(arguments, world: currentAppProfiles()) {
   case .notCommandLine:
     return

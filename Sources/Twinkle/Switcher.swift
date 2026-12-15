@@ -14,21 +14,29 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var hosting: NSHostingView<PanelView>?
   var monitors: [Any] = []
   var sections: [PanelSection] = []
-  var selected: String?  // the row picked with the keyboard
+  var menuTarget: MenuTarget?
+  var menuIndex: Int?
+  var selected: String?
+  var query = ""
+  var conflict = false
+  var launchFailure: String?
+  var clock: Timer?
+  var panelHeight: CGFloat = 760
+  var anchorTop: CGFloat = 0
+  var panelAnchor: PanelAnchor?
   var draft: ProfileDraft?  // set while the panel shows the new profile form
   var settingsShown = false  // while the panel shows the settings
-  var dropdown: String?  // the id of the setting whose menu is open
   var removal: Removal?  // set while the panel asks whether to delete a profile
   var lastRefresh = Date.distantPast
   var lastClose = Date.distantPast
   var refreshing = false
-  var front: (app: TargetApp, profile: Profile)?  // the profile last shown in the menu bar
+  var front: Profile?  // the profile last shown in the menu bar
   var frontProgress: CGFloat = 0  // 0 while idle, 1 while a profile is shown
   var frontAnimation: Timer?
 
   var frontRow: String?  // the account in front when the panel opened, shown as its card
 
-  var rows: [Row] { listed(sections, front: frontRow).map(\.row) }  // in the panel's order, for the arrow keys
+  var rows: [Row] { listed(sections, query: query).map(\.row) }  // in the panel's order, for the arrow keys
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     // Positions count from the right edge of the screen, so a large one puts the icon left of the
@@ -57,11 +65,8 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
       self?.render()
     }
 
-    if shortcutOn { setShortcut { [weak self] in self?.toggle() } }
+    if shortcutOn { conflict = !setShortcut { [weak self] in self?.toggle() } }
 
-    // Usage is only shown in the panel, and opening it refreshes anything older than a minute, so
-    // this one fetch is just to have something ready for the first time it opens.
-    refreshCodexUsage()
   }
 
   /// Asks Codex for fresh limits off the main thread, then updates the panel if it is open.

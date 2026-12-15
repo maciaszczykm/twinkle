@@ -13,10 +13,16 @@ import Testing
 
   // MARK: Numbers no limit can have, which must not crash what draws them
 
-  @Test(arguments: [(1e300, 999.0), (-1e300, 0.0), (104.0, 104.0)])
+  @Test(arguments: [(1e300, 999.0), (-1e300, 0.0), (104.0, 104.0), (Double.nan, 0.0), (Double.infinity, 0.0)])
   func aPercentageIsKeptWithinBounds(read: Double, shown: Double) {
     #expect(UsageWindow(label: "5h", percent: read).percent == shown)
     #expect(UsageWindow(minutes: 300, percent: read, resetsAt: Date().addingTimeInterval(60)).percent == shown)
+  }
+
+  @Test(arguments: [0.0, -1.0, Double.nan, Double.infinity])
+  func invalidDurationsHaveNoPace(length: Double) {
+    let window = UsageWindow(label: "Week", percent: 5, resetsAt: Date(), length: length)
+    #expect(window.passed() == nil)
   }
 
   @Test(arguments: [Int.max, Int.min, -300])
@@ -274,7 +280,9 @@ import Testing
     #expect(past.resetsAt == nil)
 
     let unknown = UsageWindow(minutes: 300, percent: 88, resetsAt: nil)
-    #expect(unknown.percent == 0)
+    #expect(unknown.percent == 88)
+    #expect(unknown.caption == nil)
+    #expect(unknown.passed() == nil)
 
     let coming = UsageWindow(minutes: 300, percent: 88, resetsAt: Date().addingTimeInterval(60))
     #expect(coming.percent == 88)
