@@ -165,6 +165,6 @@ import Testing
       id: "Claude Default", app: apps[0], profile: profile(named: "default", of: apps[0], in: "/nowhere"),
       account: account, running: true, hasDesktopApp: true)
     #expect(usageColumns([row]) == UsageColumns(short: false, week: false))
-    #expect(row.level == 0)
+    #expect(row.account.overallUsage.isEmpty)
   }
 }

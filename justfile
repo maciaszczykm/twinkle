@@ -65,11 +65,24 @@ snapshot-label file *args: build
 screenshot: build
     "{{ bin }}" --snapshot assets/screenshot.png --sample --lang en
 
-# Redo the README's animation of the panel: Claude's profile in front, then Codex's
+# Preview Codex Default from Claude Work, then bring it to the front.
 demo: build
-    "{{ bin }}" --snapshot .build/demo-claude.png --sample --lang en --front 1
-    "{{ bin }}" --snapshot .build/demo-codex.png --sample --lang en --front 3
-    swift scripts/demo.swift assets/demo.png .build/demo-claude.png .build/demo-codex.png
+    #!/bin/zsh
+    set -euo pipefail
+    frames=()
+    snapshot() {
+      local file=".build/demo-$1.png"
+      shift
+      "{{ bin }}" --snapshot "$file" --sample --lang en "$@"
+      frames+=("$file")
+    }
+    snapshot start --front 3
+    snapshot preview --front 3 --select 2
+    snapshot open --front 3 --select 2 --hover-switch
+    for frame in {0..24..2}; do
+      snapshot "front-$frame" --front 2 --crest "$frame"
+    done
+    swift scripts/demo.swift assets/demo.png "${frames[@]}"
 
 # Redo the README's picture of the menu bar item: made-up profiles, in English
 menubar: build

@@ -1,174 +1,201 @@
-// The panel: the card of the account in front, the other accounts as rows, the open form if
-// any, and the footer.
-
+// Pulse Studio: the front window and the profile being inspected are independent.
 import AppKit
 import SwiftUI
 
-/// A small symbol button that lights up under the pointer.
 struct IconButton: View {
   let symbol: String
   let help: String
   let action: () -> Void
-  @ViewState private var hovered = false
-
   var body: some View {
-    Button(action: action) {
-      Image(systemName: symbol)
-        .font(.system(size: 13)).foregroundStyle(hovered ? Palette.text : Palette.muted)
-        .frame(width: 20, height: 20).contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .onHover { hovered = $0 }
-    .help(help)
-  }
-}
-
-/// Twinkle's sparkles and name, for the footer, in green that lightens along the name. Under the pointer the sparkles twinkle once:
-/// the small one shrinks and comes back, as it does in the menu bar, while the pair swells and
-/// tilts a little. Nothing moves when Reduce Motion is on.
-struct TwinkleLogo: View {
-  @ViewState private var startedAt: Date? = nil  // set while the twinkle plays
-  private static let duration = 0.7
-
-  var body: some View {
-    TimelineView(.animation(paused: startedAt == nil)) { context in
-      let played = startedAt.map { min(max(context.date.timeIntervalSince($0) / Self.duration, 0), 1) } ?? 0
-      let swell = sin(.pi * played)
-      HStack(alignment: .center, spacing: 5) {
-        // The menu bar's frames up to 0.7 are the small sparkle's whole twinkle.
-        Image(nsImage: menuBarFrame(app: nil, profile: nil, progress: 0.7 * played))
-          .renderingMode(.template).resizable().scaledToFit().frame(width: 14, height: 14)
-          .scaleEffect(1 + 0.18 * swell).rotationEffect(.degrees(14 * swell))
-        Text("Twinkle").font(.system(size: 13, weight: .medium))
-      }
-    }
-    .foregroundStyle(LinearGradient(colors: [Palette.green, hex(0xA7F3D0)], startPoint: .leading, endPoint: .trailing))
-    .contentShape(Rectangle())
-    .onHover { inside in
-      guard inside, startedAt == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-      let start = Date()
-      startedAt = start
-      // It plays to its end even if the pointer leaves, then rests until the next visit.
-      DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration + 0.05) {
-        if startedAt == start { startedAt = nil }
-      }
-    }
+    Button(action: action) { Image(systemName: symbol).font(.system(size: 14)) }
+      .buttonStyle(StudioButton()).help(help).accessibilityLabel(help)
   }
 }
 
 struct PanelView: View {
+  static let panelWidth: CGFloat = 440
+
   let sections: [PanelSection]
   let actions: PanelActions
-  var front: String? = nil  // the account whose window is in front, shown as a card
-  var selected: String? = nil  // the row picked with the keyboard
-  var hoveredRow: String? = nil  // for snapshots
-  var draft: ProfileDraft? = nil  // set while a new profile is being named
-  var settings: PanelSettings? = nil  // set while the settings are shown
-  var removal: Removal? = nil  // set while asking whether to delete a profile
-
-  // The settings as they were when the panel was last drawn; see RowView.
+  var menuTarget: MenuTarget?
+  var menuIndex: Int?
+  var front: String?
+  var selected: String?
+  var hoveredRow: String?
+  var draft: ProfileDraft?
+  var settings: PanelSettings?
+  var removal: Removal?
   var starred: [String] = favourites
   var logos: Bool = showLogos
-
-  private var rows: [(row: Row, icon: NSImage?)] { listed(sections, starred: starred, front: front) }
-
-  /// The account in front, which gets the card, and the rest, which are rows.
-  private var card: (row: Row, icon: NSImage?)? { rows.first { $0.row.id == front } }
-  private var others: [(row: Row, icon: NSImage?)] { rows.filter { $0.row.id != front } }
-
-  /// A usage column no row has a limit for is left out.
-  private var columns: UsageColumns { usageColumns(others.map(\.row)) }
-
-  /// What stands over the rows: what they are, and which limit each usage column shows.
-  private var heading: some View {
-    HStack(spacing: 10) {
-      Text(tr(card == nil ? "Accounts" : "Switch to"))
-      Spacer(minLength: 0)
-      if columns.short { Text(tr("5h")).frame(width: UsageColumn.width, alignment: .trailing) }
-      if columns.week { Text(tr("Week")).frame(width: UsageColumn.width, alignment: .trailing) }
+  var query = ""
+  var refreshing = false
+  var failure: String?
+  var now = Date()
+  var availableHeight: CGFloat = 760
+  private var entries: [(row: Row, icon: NSImage?)] { listed(sections, starred: starred, query: query) }
+  var commands: [StudioCommand] {
+    guard let menuTarget else { return [] }
+    switch menuTarget {
+    case .setting(let id):
+      guard let settings else { return [] }
+      return SettingsView(settings: settings, actions: actions).choices(id)
+    case .header:
+      guard page == "list", entries.count == 1 && query.isEmpty, let row = entries.first?.row else { return [] }
+      return row.commands(favourite: starred.contains(row.id), actions: actions)
+    case .profile(let id):
+      guard page == "list", let row = entries.first(where: { $0.row.id == id })?.row else { return [] }
+      return row.commands(favourite: starred.contains(id), actions: actions)
     }
-    .font(.system(size: 10.5, weight: .semibold)).tracking(0.5).textCase(.uppercase)
-    .foregroundStyle(Palette.label).lineLimit(1)
-    .padding(.horizontal, 8).padding(.top, card == nil ? 4 : 10).padding(.bottom, 4)
   }
 
-  /// The panel's fill. Under a card, a trace of the card's colour falls from the top edge.
-  private var backdrop: some View {
-    ZStack {
-      Palette.panelFill
-      if let card {
-        RadialGradient(
-          colors: [card.row.levelColor.opacity(0.08), .clear], center: .top, startRadius: 0, endRadius: 220)
+  private var title: String? {
+    if settings != nil { return tr("Settings") }
+    if removal != nil { return tr("Delete profile") }
+    if draft != nil { return tr("New profile") }
+    if failure != nil { return tr("Couldn’t open profile") }
+    return nil
+  }
+  var page: String {
+    if settings != nil { return "settings" }
+    if removal != nil { return "remove" }
+    if draft != nil { return "new" }
+    if failure != nil { return "failure" }
+    return "list"
+  }
+  private var header: some View {
+    HStack(spacing: 4) {
+      if let title {
+        IconButton(symbol: "chevron.left", help: tr("Back"), action: actions.back)
+        Text(title).font(.system(size: 15, weight: .semibold))
+        Spacer()
+      } else {
+        PulseMark().padding(.leading, 8)
+        Text("Twinkle").font(.system(size: 16, weight: .semibold)).tracking(-0.45).padding(.leading, 4)
+        Spacer()
+        IconButton(symbol: "plus", help: tr("New Profile (⌘N)"), action: actions.newProfile).disabled(sections.isEmpty)
+        IconButton(symbol: "gearshape", help: tr("Settings (⌘,)"), action: actions.showSettings)
+        if query.isEmpty && entries.count == 1 {
+          MoreButton(help: tr("More"), target: .header, active: menuTarget == .header, actions: actions)
+        }
+        IconButton(symbol: "power", help: tr("Quit Twinkle") + " (⌘Q)", action: actions.quit).padding(.leading, 4)
+      }
+    }.padding(.trailing, 3).frame(height: 30).padding(.bottom, 8)
+  }
+  @ViewBuilder private func profiles(_ rows: [(row: Row, icon: NSImage?)], selection: String?) -> some View {
+    let columns = usageColumns(rows.map(\.row))
+    HStack(spacing: 0) {
+      Text(tr("Preview")).padding(.leading, 8)
+      Spacer()
+      if columns.short { Text(polish ? tr("5h") : "5 hr").frame(width: UsageColumns.shortWidth, alignment: .trailing) }
+      if columns.week { Text(tr("Week")).frame(width: UsageColumns.weekWidth, alignment: .trailing) }
+    }.padding(.trailing, 61).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Palette.muted)
+      .frame(height: 27).padding(.top, 6)
+    let list = VStack(spacing: 3) {
+      ForEach(rows, id: \.row.id) { entry in
+        RowView(
+          row: entry.row, icon: logos ? entry.icon : nil, selected: entry.row.id == selection,
+          front: entry.row.id == front,
+          favourite: starred.contains(entry.row.id), actions: actions, columns: columns,
+          hovered: entry.row.id == hoveredRow, menuOpen: menuTarget == .profile(entry.row.id)
+        )
+        .id(entry.row.id)
       }
     }
-    .clipShape(RoundedRectangle(cornerRadius: 14))
+    let limit = max(48, min(297, availableHeight - 411))
+    if CGFloat(rows.count * 50 - 3) > limit && !stillPanel {
+      ScrollViewReader { proxy in
+        ScrollView { list }.frame(height: limit)
+          .onChange(of: rows.map(\.row.id)) { if let selection { proxy.scrollTo(selection) } }
+          .onChange(of: selection, initial: true) { _, id in if let id { proxy.scrollTo(id) } }
+      }
+    } else {
+      list
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    let rows = entries
+    let current = rows.first { $0.row.id == selected } ?? rows.first { $0.row.id == front } ?? rows.first
+    let count = sections.reduce(0) { $0 + $1.rows.count }
+    if title != nil && settings == nil && draft == nil { Divider() }
+    if let settings {
+      SettingsView(settings: settings, actions: actions, menuTarget: menuTarget)
+    } else if let draft {
+      DraftView(draft: draft, actions: actions)
+    } else if let removal {
+      RemovalView(removal: removal, actions: actions)
+    } else if let failure, let row = current?.row {
+      VStack(alignment: .leading, spacing: 12) {
+        Text(row.heading(showLogos: false)).fontWeight(.semibold)
+        Text(failure).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+        HStack {
+          Spacer(); Button(tr("Try again")) { actions.open(row) }.buttonStyle(StudioButton(primary: true))
+        }
+      }.padding(12)
+    } else if count == 0 {
+      VStack(spacing: 8) {
+        Image(systemName: "macwindow").font(.title2)
+        Text(tr("No apps found")).fontWeight(.semibold)
+        Text(tr("Install Claude or Codex, or their command line tools")).foregroundStyle(Palette.muted)
+      }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(25)
+    } else {
+      if count > 6 || !query.isEmpty {
+        StudioField(value: query, prompt: tr("Profile, app or email"), search: true, update: actions.filter)
+          .padding(.bottom, 8).padding(.horizontal, 4)
+      }
+      if let row = current?.row {
+        // A preview never changes the list's origin, even for signed-out or stale accounts.
+        let accounts = sections.flatMap(\.rows)
+        let slots = min(3, accounts.map { $0.account.usage.count }.max() ?? 0)
+        ProfileCard(
+          row: row, icon: logos ? current?.icon : nil, front: row.id == front, actions: actions, slots: slots,
+          reserveTimestamp: accounts.contains { $0.stale != nil },
+          refreshing: refreshing && row.app.kind == .codex, now: now)
+      }
+      if count > 1 || !query.isEmpty {
+        if rows.isEmpty {
+          Text(tr("No results")).foregroundStyle(Palette.muted).padding(14)
+        } else {
+          profiles(rows, selection: current?.row.id)
+        }
+      }
+    }
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      if rows.isEmpty {
-        Text(tr("Claude and Codex are not installed."))
-          .font(.system(size: 12)).foregroundStyle(Palette.muted).padding(6)
-      }
-      if let card {
-        FrontCard(
-          row: card.row, icon: card.icon, selected: card.row.id == selected,
-          favourite: starred.contains(card.row.id), showLogos: logos, actions: actions,
-          hovered: card.row.id == hoveredRow)
-      }
-      if !others.isEmpty {
-        heading
-        VStack(spacing: 2) {
-          // Each row's bars fill a little after those of the row above, the card's first.
-          ForEach(Array(others.enumerated()), id: \.element.row.id) { index, entry in
-            RowView(
-              row: entry.row, icon: entry.icon, selected: entry.row.id == selected,
-              favourite: starred.contains(entry.row.id), showLogos: logos, actions: actions,
-              hovered: entry.row.id == hoveredRow, columns: columns,
-              delay: min(Double(index + 1) * 2 * Opening.step, 0.4))
-          }
+      header
+      content
+        .keyframeAnimator(initialValue: CGFloat.zero, trigger: page) { view, shift in
+          view.offset(x: panelMoves ? shift : 0)
+        } keyframes: { _ in
+          MoveKeyframe(page == "list" ? -5.0 : 5.0)
+          CubicKeyframe(0, duration: 0.18)
+        }
+    }
+    .font(.system(size: 13)).foregroundStyle(Palette.text).tint(Palette.green)
+    .padding(8).frame(width: Self.panelWidth).fixedSize(horizontal: false, vertical: true)
+    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18))
+    .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.border, lineWidth: 0.5) }
+    .accessibilityHidden(menuTarget != nil)
+    .overlayPreferenceValue(MenuAnchor.self) { anchor in
+      if let anchor, let menuTarget {
+        GeometryReader { geo in
+          let button = geo[anchor]
+          let below = button.maxY + 4
+          let items = commands
+          let height = CGFloat(items.count) * CommandList.rowHeight + 2 * CommandList.inset
+          let picked = items.firstIndex { $0.checked == true }
+          let y =
+            picked.map { button.midY - (CGFloat($0) + 0.5) * CommandList.rowHeight - CommandList.inset }
+            ?? (below + height < geo.size.height - 8 ? below : button.minY - height - 4)
+          Color.clear.contentShape(Rectangle()).onTapGesture { actions.menu(nil, nil) }
+          CommandList(items: items, target: menuTarget, index: menuIndex ?? picked, actions: actions)
+            .frame(width: button.maxX, alignment: .trailing)
+            .offset(y: max(8, min(y, geo.size.height - height - 8)))
         }
       }
-
-      Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
-      if let removal {
-        RemovalView(removal: removal, actions: actions)
-        Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
-      } else if let draft {
-        DraftView(draft: draft, actions: actions)
-        Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
-      } else if let settings {
-        SettingsView(settings: settings, actions: actions).zIndex(1)  // an open menu may reach over the footer
-        Rectangle().fill(Palette.rule).frame(height: 0.5).padding(.top, 6)
-      }
-      HStack(spacing: 10) {
-        TwinkleLogo()
-        Spacer(minLength: 0)
-        HStack(spacing: 2) {
-          IconButton(
-            symbol: draft == nil ? "plus" : "xmark", help: tr(draft == nil ? "New Profile (⌘N)" : "Cancel"),
-            action: actions.newProfile)
-          IconButton(
-            symbol: settings == nil || draft != nil ? "gearshape" : "xmark",
-            help: tr(settings == nil || draft != nil ? "Settings (⌘,)" : "Close Settings"), action: actions.showSettings
-          )
-          IconButton(symbol: "power", help: tr("Quit Twinkle"), action: actions.quit)
-        }
-      }
-      .padding(.leading, 6).padding(.trailing, 2).padding(.top, 6)
     }
-    .padding(8)
-    .frame(width: 340)
-    .background { backdrop }
-    .overlay {
-      // The outline catches a little light along the top edge.
-      RoundedRectangle(cornerRadius: 14).strokeBorder(
-        LinearGradient(colors: [Color.white.opacity(0.16), Palette.border], startPoint: .top, endPoint: .center),
-        lineWidth: 0.5)
-    }
-    // Rows and bars look up their text themselves, and SwiftUI does not draw a view again while what it
-    // is given stays the same. A new language therefore builds them all anew.
     .id(polish)
-    .environment(\.colorScheme, .dark)
   }
 }

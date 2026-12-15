@@ -5,6 +5,17 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- Show Control, Option and T as individual keycaps in Settings.
+- Preview a profile’s usage in the new Studio panel. Click a row or use the arrow keys to select it, then press Return or click the green status button to open it.
+- See plans beside email addresses, with default profiles first. Pin profiles within their group and search by name, app or email above the preview when there are more than six profiles.
+- Compare usage with elapsed time on segmented meters. The preview stays in place across profiles, even when readings are missing or stale.
+- Choose System, Light or Dark in Settings. The preview border and meter highlights animate while visible and respect Reduce Motion and Increase Contrast. Optional app logos appear in the list and preview.
+- Open keyboard-accessible menus for profile actions and settings. Usage updates keep menus open. Quitting a profile clears its frontmost indicator and closes its action menu.
+- Create profiles and adjust settings inside the panel. Keep the form on screen during resizing and quit Twinkle directly from the header.
+- Show a waveform and the active profile name in the menu bar. A matching wave marks the frontmost profile in the list.
+- Start live Codex checks when the panel opens. Keep reported usage if the reset time is missing and clear expired readings after a known reset. Handle invalid readings safely.
+- Replace local builds without overwriting signed code in a running process.
+
 ## 1.5.0 — 2026-12-07
 
 - ⌃⌥T can open the panel from any app. Turn it on in the settings; it is off unless you do.

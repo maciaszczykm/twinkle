@@ -14,8 +14,8 @@ let bitmap = NSBitmapImageRep(
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
 NSGraphicsContext.current!.imageInterpolation = .high
 NSGradient(
-  starting: NSColor(srgbRed: 0.24, green: 0.27, blue: 0.35, alpha: 1),
-  ending: NSColor(srgbRed: 0.09, green: 0.10, blue: 0.14, alpha: 1))!
+  starting: NSColor(srgbRed: 0.24, green: 0.29, blue: 0.19, alpha: 1),
+  ending: NSColor(srgbRed: 0.07, green: 0.09, blue: 0.07, alpha: 1))!
   .draw(in: NSRect(x: 0, y: 0, width: 1280, height: 640), angle: -70)
 
 func text(_ string: String, _ size: CGFloat, _ weight: NSFont.Weight, _ color: NSColor, x: CGFloat, y: CGFloat) {
@@ -23,7 +23,7 @@ func text(_ string: String, _ size: CGFloat, _ weight: NSFont.Weight, _ color: N
     at: NSPoint(x: x, y: y),
     withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color])
 }
-let green = NSColor(srgbRed: 0.29, green: 0.87, blue: 0.50, alpha: 1)
+let green = NSColor(srgbRed: 0.76, green: 0.96, blue: 0.46, alpha: 1)
 let soft = NSColor(white: 1, alpha: 0.72)
 
 icon.draw(in: NSRect(x: 62, y: 428, width: 150, height: 150))

@@ -1,34 +1,7 @@
 // Draws Twinkle's app icon and writes assets/AppIcon.icns.
 // Usage: swift scripts/icon.swift [<preview.png>]
-// The icon is the menu bar's sparkle pair: a large sparkle and a small one, both green.
-
+// The menu bar waveform on an inclined, dark olive plate.
 import AppKit
-
-/// A four-point sparkle: four tips joined by curves that pinch in towards the centre.
-func sparkle(center: NSPoint, radius: CGFloat) -> NSBezierPath {
-  let path = NSBezierPath()
-  let tips = [(0.0, 1.0), (1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)].map { NSPoint(x: $0.0, y: $0.1) }
-  path.move(to: NSPoint(x: center.x + tips[0].x * radius, y: center.y + tips[0].y * radius))
-  for index in 0..<4 {
-    let from = tips[index]
-    let to = tips[(index + 1) % 4]
-    path.curve(
-      to: NSPoint(x: center.x + to.x * radius, y: center.y + to.y * radius),
-      controlPoint1: NSPoint(
-        x: center.x + (from.x * 0.39 + to.x * 0.07) * radius, y: center.y + (from.y * 0.39 + to.y * 0.07) * radius),
-      controlPoint2: NSPoint(
-        x: center.x + (to.x * 0.39 + from.x * 0.07) * radius, y: center.y + (to.y * 0.39 + from.y * 0.07) * radius))
-  }
-  path.close()
-  return path
-}
-
-extension NSBezierPath {
-  func fill(_ color: NSColor) {
-    color.setFill()
-    fill()
-  }
-}
 
 /// The icon at `pixels` square, drawn on the standard macOS grid: a rounded square inset in the canvas.
 func drawIcon(pixels: Int) -> NSBitmapImageRep {
@@ -46,14 +19,22 @@ func drawIcon(pixels: Int) -> NSBitmapImageRep {
 
   let plate = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
   NSGradient(
-    starting: NSColor(srgbRed: 0.24, green: 0.27, blue: 0.35, alpha: 1),
-    ending: NSColor(srgbRed: 0.11, green: 0.12, blue: 0.17, alpha: 1))!
+    starting: NSColor(srgbRed: 0.32, green: 0.35, blue: 0.30, alpha: 1),
+    ending: NSColor(srgbRed: 0.06, green: 0.075, blue: 0.06, alpha: 1))!
     .draw(in: plate, angle: -90)
 
-  // Both sparkles in the panel's green.
-  let green = NSColor(srgbRed: 0.29, green: 0.87, blue: 0.50, alpha: 1)
-  sparkle(center: NSPoint(x: 452, y: 452), radius: 262).fill(green)
-  sparkle(center: NSPoint(x: 702, y: 702), radius: 142).fill(green)
+  let tilt = NSAffineTransform()
+  tilt.translateX(by: 512, yBy: 512)
+  tilt.rotate(byDegrees: -12)
+  tilt.concat()
+  let light = NSGradient(
+    starting: NSColor(srgbRed: 0.93, green: 1, blue: 0.72, alpha: 1),
+    ending: NSColor(srgbRed: 0.56, green: 0.85, blue: 0.12, alpha: 1))!
+  let bars: [CGFloat] = [148, 310, 526, 345, 198]
+  for (i, h) in bars.enumerated() {
+    let r = NSRect(x: CGFloat(i - 2) * 117 - 44, y: -h / 2, width: 88, height: h)
+    light.draw(in: NSBezierPath(roundedRect: r, xRadius: 44, yRadius: 44), angle: -90)
+  }
   return bitmap
 }
 
@@ -63,8 +44,8 @@ func write(_ bitmap: NSBitmapImageRep, to url: URL) throws {
 
 let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
   .appendingPathComponent("assets")
-let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("AppIcon.iconset")
-try? FileManager.default.removeItem(at: iconset)
+let iconset = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".iconset")
+defer { try? FileManager.default.removeItem(at: iconset) }
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 for points in [16, 32, 128, 256, 512] {
   try write(drawIcon(pixels: points), to: iconset.appendingPathComponent("icon_\(points)x\(points).png"))
@@ -76,6 +57,7 @@ iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
 iconutil.arguments = ["-c", "icns", iconset.path, "-o", assets.appendingPathComponent("AppIcon.icns").path]
 try iconutil.run()
 iconutil.waitUntilExit()
+guard iconutil.terminationStatus == 0 else { exit(1) }
 
 if CommandLine.arguments.count > 1 {
   try write(drawIcon(pixels: 512), to: URL(fileURLWithPath: CommandLine.arguments[1]))

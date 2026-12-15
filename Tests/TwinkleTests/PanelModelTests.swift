@@ -22,14 +22,32 @@ import Testing
     #expect(listed(sections, starred: ["gone"]).map(\.row.id) == ["a", "b", "c", "d"])
   }
 
-  @Test func theAccountInFrontIsListedBeforeTheFavourites() {
-    let sections = [
-      PanelSection(id: "Claude", icon: nil, rows: [row("a"), row("b")]),
-      PanelSection(id: "Codex", icon: nil, rows: [row("c"), row("d")]),
-    ]
-    #expect(listed(sections, starred: ["d"], front: "c").map(\.row.id) == ["c", "d", "a", "b"])
-    #expect(listed(sections, starred: ["d"], front: "d").map(\.row.id) == ["d", "a", "b", "c"])
-    #expect(listed(sections, starred: [], front: "gone").map(\.row.id) == ["a", "b", "c", "d"])
+  @Test func defaultProfilesLeadAndSearchKeepsPinsInTheirGroup() {
+    let sections = sampleSections()
+    let pinned = ["Codex Work", "Codex Default"]
+    #expect(
+      listed(sections, starred: pinned).map(\.row.id) == [
+        "Codex Default", "Claude Default", "Codex Work", "Claude Work",
+      ])
+    #expect(listed(sections, starred: pinned, query: " STUDIO ").map(\.row.id) == ["Codex Work", "Claude Work"])
+    #expect(listed(sections, starred: [], query: "no match").isEmpty)
+  }
+
+  @Test func driftStartsAfterSelectionAndSettlesBeforeTheDemoEnds() {
+    for i in DriftDrawing.offsets.indices {
+      #expect(DriftDrawing(percent: 42, time: 0.35).progress(i) == 0)
+      #expect((0..<1).contains(DriftDrawing(percent: 42, time: 0.8).progress(i)))
+      #expect(DriftDrawing(percent: 42, time: 1.54 - 0.16).progress(i) == 1)
+    }
+  }
+
+  @Test func crestReturnsToRest() {
+    for i in CrestDrawing.heights.indices {
+      let height = CrestDrawing.heights[i]
+      #expect(CrestDrawing(time: 0).height(i) == height)
+      #expect(CrestDrawing(time: 1.03).height(i) == height)
+      #expect(CrestDrawing(time: Double(i) * 0.055 + 0.295).height(i) > height)
+    }
   }
 
   @Test func aUsageColumnIsShownOnlyWhenSomeRowHasThatLimit() {
@@ -46,9 +64,10 @@ import Testing
     #expect(usageColumns([row([])]) == UsageColumns(short: false, week: false))
   }
 
-  @Test(arguments: [(0.0, 0), (49.9, 0), (50.0, 1), (79.9, 1), (80.0, 2), (100.0, 2)])
-  func usageLevelTurnsAmberAtHalfAndRedAtFourFifths(percent: Double, level: Int) {
-    #expect(Palette.level(percent) == level)
+  @Test func warnAtDisplayedNinetyPercent() {
+    #expect(!Palette.warning(89.49))
+    #expect(Palette.warning(89.5))
+    #expect(Palette.warning(110))
   }
 
   @Test(arguments: [
@@ -69,7 +88,7 @@ import Testing
     #expect(!draft.ready)
     draft.type("2")
     #expect(draft.name == "client-2")
-    #expect(draft.problem != "A name cannot end with a hyphen.")
+    #expect(draft.problem != "A name cannot end with a hyphen")
   }
 
   @Test func typingTurnsSpacesAndUnderscoresIntoHyphens() {

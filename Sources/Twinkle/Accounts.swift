@@ -5,7 +5,7 @@ import AppKit
 // The numbers come from files, so they can be anything; some would crash what draws them.
 
 /// A percentage kept to what can be shown. Above 100 is kept: a limit can be overrun.
-private func bounded(percent: Double) -> Double { min(max(percent, 0), 999) }
+private func bounded(percent: Double) -> Double { percent.isFinite ? min(max(percent, 0), 999) : 0 }
 
 /// A reset time, unless it is further off than any limit's window could reach.
 private func plausible(reset: Date?) -> Date? {
@@ -35,15 +35,10 @@ struct UsageWindow {
     let minutes = (0...366 * 24 * 60).contains(minutes) ? minutes : 0
     label = minutes == 300 ? "5h" : minutes == 10080 ? "Week" : "\(minutes / 60)h"
     length = minutes > 0 ? TimeInterval(minutes * 60) : nil
-    if let resetsAt, resetsAt > Date() {
-      self.percent = bounded(percent: percent)
-      self.resetsAt = plausible(reset: resetsAt)
-      hasReset = false
-    } else {
-      self.percent = 0
-      self.resetsAt = nil
-      hasReset = true
-    }
+    // A missing reset date says nothing about whether the reported usage has reset.
+    hasReset = resetsAt.map { $0 <= Date() } ?? false
+    self.percent = hasReset ? 0 : bounded(percent: percent)
+    self.resetsAt = hasReset ? nil : plausible(reset: resetsAt)
   }
 
   init(label: String, percent: Double, resetsAt: Date? = nil, length: TimeInterval? = nil, model: String? = nil) {
@@ -59,7 +54,7 @@ struct UsageWindow {
 
   /// How much of the window has passed, from 0 to 1. Nil without a reset time or a length.
   func passed(at now: Date = Date()) -> Double? {
-    guard let resetsAt, let length else { return nil }
+    guard let resetsAt, let length, length.isFinite, length > 0 else { return nil }
     return min(max(1 - resetsAt.timeIntervalSince(now) / length, 0), 1)
   }
 

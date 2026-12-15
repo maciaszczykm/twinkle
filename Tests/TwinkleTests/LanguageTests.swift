@@ -13,6 +13,73 @@ import Testing
     body()
   }
 
+  @MainActor @Test func menuBarShowsOnlyTheProfileName() {
+    let standard = Profile(name: defaultProfile, configDir: "", dataDir: "")
+    let work = Profile(name: "work", configDir: "", dataDir: "")
+    let long = Profile(name: "research-studio-europe-production", configDir: "", dataDir: "")
+    inLanguage(polish: true) {
+      #expect(menuBarFrame(profile: standard, progress: 1).accessibilityDescription == "Twinkle · Domyślny")
+    }
+    inLanguage(polish: false) {
+      #expect(menuBarFrame(profile: standard, progress: 1).accessibilityDescription == "Twinkle · Default")
+      #expect(menuBarFrame(profile: work, progress: 1).accessibilityDescription == "Twinkle · Work")
+      #expect(menuBarFrame(profile: work, progress: 0).size == menuBarIcon().size)
+      let image = menuBarFrame(profile: long, progress: 1)
+      #expect(image.size.width <= 202)
+      #expect(image.accessibilityDescription == "Twinkle · " + long.title)
+    }
+  }
+
+  @Test func quitMenuItemOmitsAppAndProfileNames() {
+    let app = apps[0]
+    let row = Row(
+      id: "long", app: app, profile: profile(named: "a-long-name-for-layout-testing", of: app),
+      account: Account(), running: true, hasDesktopApp: true)
+    for (language, title) in [(true, "Zakończ"), (false, "Quit")] {
+      inLanguage(polish: language) {
+        let commands = row.commands(favourite: false, actions: PanelActions())
+        #expect(commands.first { $0.symbol == "power" }?.title == title)
+      }
+    }
+  }
+
+  @Test func profilePlan() {
+    let email = "long.address@studio.example"
+    func row(_ plan: String?) -> Row {
+      Row(
+        id: "work", app: apps[0], profile: profile(named: "work", of: apps[0]),
+        account: Account(email: email, plan: plan), running: false, hasDesktopApp: true)
+    }
+    for language in [true, false] {
+      inLanguage(polish: language) {
+        #expect(row(" Business ").details.hasPrefix("\(email), Business, "))
+        #expect(row(nil).plan == nil)
+        #expect(row("  ").details == row(nil).details)
+      }
+    }
+  }
+
+  @Test func themeLabels() {
+    inLanguage(polish: true) {
+      #expect(["Theme", "System", "Light", "Dark"].map { tr($0) } == ["Motyw", "Systemowy", "Jasny", "Ciemny"])
+    }
+  }
+
+  @Test func studioUsage() {
+    let now = Date()
+    let window = UsageWindow(label: "5h", percent: 42, resetsAt: now.addingTimeInterval(9000), length: 18000)
+    inLanguage(polish: true) {
+      #expect(window.countdown(at: now) == "za 2 godz. 30 min")
+      #expect(window.remaining(at: now) == "Minęło 50% czasu · Pozostało 58% limitu")
+      #expect(tr("Frontmost") == "Na wierzchu")
+    }
+    inLanguage(polish: false) {
+      #expect(window.countdown(at: now) == "in 2h 30m")
+      #expect(window.countdown(at: now.addingTimeInterval(1800)) == "in 2h")
+      #expect(window.remaining(at: now) == "50% elapsed · 58% remaining")
+    }
+  }
+
   @Test func textIsLookedUpByItsEnglish() {
     inLanguage(polish: false) { #expect(tr("Settings") == "Settings") }
     inLanguage(polish: true) { #expect(tr("Settings") == "Ustawienia") }
@@ -39,15 +106,15 @@ import Testing
 
   @Test func aReservedNameIsRefusedInTheLanguage() {
     let draft = ProfileDraft(name: "default", apps: [])
-    inLanguage(polish: false) { #expect(draft.problem == "Default is reserved. Pick another name.") }
-    inLanguage(polish: true) { #expect(draft.problem == "Nazwa Default jest zastrzeżona. Wybierz inną.") }
+    inLanguage(polish: false) { #expect(draft.problem == "Default is reserved. Pick another name") }
+    inLanguage(polish: true) { #expect(draft.problem == "Nazwa Default jest zastrzeżona. Wybierz inną") }
     #expect(!draft.ready)
   }
 
   @Test func aTrailingHyphenIsRefusedInTheLanguage() {
     let draft = ProfileDraft(name: "work-", apps: [])
-    inLanguage(polish: false) { #expect(draft.problem == "A name cannot end with a hyphen.") }
-    inLanguage(polish: true) { #expect(draft.problem == "Nazwa nie może kończyć się łącznikiem.") }
+    inLanguage(polish: false) { #expect(draft.problem == "A name cannot end with a hyphen") }
+    inLanguage(polish: true) { #expect(draft.problem == "Nazwa nie może kończyć się łącznikiem") }
     #expect(!draft.ready)
   }
 
@@ -55,7 +122,7 @@ import Testing
     let window = UsageWindow(minutes: 300, percent: 10, resetsAt: Date().addingTimeInterval(3600))
     inLanguage(polish: false) { #expect(window.caption?.hasPrefix("Resets ") == true) }
     inLanguage(polish: true) { #expect(window.caption?.hasPrefix("Odnowienie: ") == true) }
-    let reset = UsageWindow(minutes: 300, percent: 10, resetsAt: nil)
+    let reset = UsageWindow(minutes: 300, percent: 10, resetsAt: Date().addingTimeInterval(-60))
     inLanguage(polish: true) { #expect(reset.caption == "Odnowiony") }
   }
 

@@ -13,7 +13,8 @@ func failToWrite(_ path: String, _ error: Error) -> Never {
 /// reads and draws from a terminal, since its panel cannot be opened from one.
 func runDebugCommands() {
   // `--list` prints what the panel would show (without email addresses), for checking from a terminal.
-  if askCodex, CommandLine.arguments.contains("--list") || CommandLine.arguments.contains("--snapshot") {
+  let sample = CommandLine.arguments.contains("--sample")
+  if !sample, askCodex, CommandLine.arguments.contains("--list") || CommandLine.arguments.contains("--snapshot") {
     for home in codexHomes {
       if let windows = fetchCodexUsage(home: home) { liveCodexUsage[home] = (windows, Date()) }
     }
@@ -34,10 +35,14 @@ func runDebugCommands() {
   // `--snapshot <file.png> [--dark] [--demo] [--sample] [--front <n>] [--draft [name]] [--settings [--dropdown <id>]] [--delete] [--hover <n>]` renders the panel to an image, for checking its look without opening the menu.
   if let flag = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > flag + 1 {
     MainActor.assumeIsolated {
-      let dark = CommandLine.arguments.contains("--dark")
+      let dark = !CommandLine.arguments.contains("--light") && (sample || CommandLine.arguments.contains("--dark"))
+      if sample {
+        showLogosOverride = CommandLine.arguments.contains("--logos")
+        favouritesOverride = []
+      }
       // --demo fakes a nearly used up account and a hovered row, to check states that are rare in real data.
       let demo = CommandLine.arguments.contains("--demo")
-      var sections = loadSections()
+      var sections = sample ? sampleSections(at: demo ? Date() : sampleTime, includeLogos: showLogos) : loadSections()
       if demo { favouritesOverride = sections.last?.rows.last.map { [$0.id] } }
       if demo, let first = sections.first?.rows.first {
         var account = first.account
@@ -56,60 +61,13 @@ func runDebugCommands() {
       // --draft [name] shows the new profile form, with that name typed.
       var snapshotDraft: ProfileDraft?
       if let at = CommandLine.arguments.firstIndex(of: "--draft") {
-        snapshotDraft = ProfileDraft()
+        snapshotDraft = sample ? ProfileDraft(apps: apps.map(\.name), sample: true) : ProfileDraft()
         if CommandLine.arguments.count > at + 1, !CommandLine.arguments[at + 1].hasPrefix("--") {
           snapshotDraft?.type(CommandLine.arguments[at + 1])
         }
       }
-      // --sample swaps in made-up accounts and a profile called Work, for a picture that can be published.
-      let sample = CommandLine.arguments.contains("--sample")
-      // Nothing of this Mac's own settings goes into such a picture either: names unless --logos
-      // asks for logos, no favourites, and the settings as they come.
-      if sample {
-        showLogosOverride = CommandLine.arguments.contains("--logos")
-        if !demo { favouritesOverride = [] }
-      }
-      if sample {
-        let hour: TimeInterval = 3600
-        sections = sections.map { section in
-          PanelSection(
-            id: section.id, icon: section.icon,
-            rows: section.rows.map { row in
-              let personal = row.profile.isDefault
-              var account = Account(email: personal ? "alex@example.com" : "alex@work.example.com")
-              switch row.app.kind {
-              case .claude:
-                account.plan = personal ? "Pro" : "Team"
-                let fiveHourReset = Date().addingTimeInterval(2.5 * hour)
-                let weekReset = Date().addingTimeInterval(5.5 * 24 * hour)
-                account.usage = [
-                  UsageWindow(label: "5h", percent: personal ? 42 : 8, resetsAt: fiveHourReset, length: 5 * hour),
-                  UsageWindow(label: "Week", percent: personal ? 27 : 23, resetsAt: weekReset, length: 7 * 24 * hour),
-                ]
-                if personal {
-                  account.usage.append(
-                    UsageWindow(label: "Week", percent: 51, resetsAt: weekReset, length: 7 * 24 * hour, model: "Fable"))
-                }
-              case .codex:
-                account.plan = personal ? "Plus" : "Business"
-                account.usage = [
-                  UsageWindow(
-                    minutes: 300, percent: personal ? 18 : 92, resetsAt: Date().addingTimeInterval(3.5 * hour)),
-                  UsageWindow(
-                    minutes: 10080, percent: personal ? 61 : 12, resetsAt: Date().addingTimeInterval(4.5 * 24 * hour)),
-                ]
-              }
-              let profile =
-                personal
-                ? row.profile : Profile(name: "work", configDir: row.profile.configDir, dataDir: row.profile.dataDir)
-              return Row(
-                id: row.id, app: row.app, profile: profile, account: account,
-                running: personal, hasDesktopApp: row.hasDesktopApp)
-            })
-        }
-      }
       // --front <n> shows the nth account as the one in front, counted from 1 as listed without
-      // one; 0 shows none. Without it, --sample puts Claude's default profile there, or else the
+      // one; 0 shows none. Without it, --sample puts Claude Work there, or else the
       // first running account.
       var snapshotFront: String?
       let plain = listed(sections).map(\.row)
@@ -121,45 +79,61 @@ func runDebugCommands() {
         }
       } else if sample {
         snapshotFront =
-          (plain.first { $0.app.kind == .claude && $0.profile.isDefault } ?? plain.first(where: \.running))?.id
+          (plain.first { $0.app.kind == .claude && !$0.profile.isDefault } ?? plain.first(where: \.running))?.id
+      }
+      if sample && CommandLine.arguments.contains("--cli") { snapshotFront = nil }
+      if sample && CommandLine.arguments.contains("--refreshing") {
+        snapshotFront = plain.first { $0.app.kind == .codex }?.id
       }
       if CommandLine.arguments.contains("--delete") {
-        snapshotRemoval = listed(sections).map(\.row).last { !$0.profile.isDefault }.map(Removal.init)
-        // The made-up profile has no folders; show the ones it would have, not the real profile's.
-        if sample, let row = snapshotRemoval?.row {
-          let made = profile(named: row.profile.name, of: row.app)
-          snapshotRemoval?.folders = [made.configDir, made.dataDir]
-        }
+        snapshotRemoval = listed(sections).map(\.row).last { !$0.profile.isDefault }.map { Removal($0, sample: sample) }
       }
-      // --hover <n> puts the pointer on the nth row, counted from 1, which shows its actions.
+      // --hover <n> puts the pointer on the nth row, counted from 1.
       var snapshotHover: String?
       if let at = CommandLine.arguments.firstIndex(of: "--hover"), CommandLine.arguments.count > at + 1,
         let number = Int(CommandLine.arguments[at + 1])
       {
-        let rows = listed(sections, front: snapshotFront).map(\.row)
+        let rows = listed(sections).map(\.row)
         if rows.indices.contains(number - 1) { snapshotHover = rows[number - 1].id }
       }
-      // --dropdown <menubar|language> opens that setting's menu, with --settings.
+      // --dropdown <theme|menubar|language> opens that setting's menu, with --settings.
       var snapshotDropdown: String?
       if let at = CommandLine.arguments.firstIndex(of: "--dropdown"), CommandLine.arguments.count > at + 1 {
         snapshotDropdown = CommandLine.arguments[at + 1]
       }
+      if sample, let at = CommandLine.arguments.firstIndex(of: "--crest"), CommandLine.arguments.count > at + 1,
+        let frame = Int(CommandLine.arguments[at + 1]), (0...160).contains(frame)
+      {
+        snapshotCrestTime = Double(frame) * 1.03 / 16
+      }
+      let menu: MenuTarget?
+      if CommandLine.arguments.contains("--settings") {
+        menu = snapshotDropdown.flatMap(SettingMenu.init(rawValue:)).map(MenuTarget.setting)
+      } else {
+        menu =
+          snapshotDropdown == "more" ? snapshotHover.map(MenuTarget.profile) ?? (plain.count == 1 ? .header : nil) : nil
+      }
       stillPanel = true  // a picture shows the panel at rest
       let renderer = ImageRenderer(
         content: PanelView(
-          sections: sections, actions: PanelActions(), front: snapshotFront,
-          selected: snapshotRemoval?.row.id ?? (demo ? sections[0].rows.dropFirst().first?.id : nil),
+          sections: sections, actions: PanelActions(), menuTarget: menu,
+          menuIndex: snapshotDropdown == "more" ? 0 : nil,
+          front: snapshotFront,
+          selected: snapshotRemoval?.row.id ?? snapshotSelection(plain) ?? snapshotFront,
           hoveredRow: snapshotHover ?? (demo ? sections.last?.rows.first?.id : nil), draft: snapshotDraft,
           settings: !CommandLine.arguments.contains("--settings")
             ? nil
             : sample
               ? PanelSettings(
-                logos: showLogos, login: false, shortcut: false, askCodex: true, menuBar: .always, language: nil,
-                dropdown: snapshotDropdown)
-              : PanelSettings(dropdown: snapshotDropdown),
-          removal: snapshotRemoval
-        )
-        .padding(16).background(sample ? Color.clear : Color(white: dark ? 0.08 : 0.55)))
+                conflict: CommandLine.arguments.contains("--conflict"), logos: showLogos, login: false, shortcut: false,
+                askCodex: true, menuBar: .always, theme: .system, language: nil)
+              : PanelSettings(),
+          removal: snapshotRemoval,
+          refreshing: CommandLine.arguments.contains("--refreshing"),
+          failure: CommandLine.arguments.contains("--failure") ? tr("Check that the app is installed") : nil,
+          now: sample && !demo ? sampleTime : Date()
+        ).environment(\.colorScheme, dark ? .dark : .light)
+          .padding(16).background(sample ? Color.clear : Color(white: dark ? 0.08 : 0.55)))
       renderer.scale = 2
       guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
         let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
@@ -182,15 +156,15 @@ func runDebugCommands() {
       exit(0)
     }
     // Every profile as shown, then the animation's frames for the last one.
-    let shown = apps.filter { desktopApp(of: $0) != nil }.flatMap { app in profiles(of: app).map { (app, $0) } }
-    var items = shown.map { menuBarFrame(app: $0.0, profile: $0.1, progress: 1) }
+    let shown = apps.filter { desktopApp(of: $0) != nil }.flatMap { profiles(of: $0) }
+    var items = shown.map { menuBarFrame(profile: $0, progress: 1) }
     if let last = shown.last {
       items += stride(from: 0.0, through: 1.0, by: 0.125).map {
-        menuBarFrame(app: last.0, profile: last.1, progress: $0)
+        menuBarFrame(profile: last, progress: $0)
       }
     }
     let rowHeight: CGFloat = 24
-    let size = NSSize(width: 140, height: CGFloat(items.count) * rowHeight)
+    let size = NSSize(width: 220, height: CGFloat(items.count) * rowHeight)
     let bitmap = NSBitmapImageRep(
       bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 4, pixelsHigh: Int(size.height) * 4, bitsPerSample: 8,
       samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -215,12 +189,12 @@ func runDebugCommands() {
 }
 
 /// Writes the menu bar item's publishable picture: two strips of menu bar, a light one and a dark
-/// one, each with the item idle, then naming Claude's default profile and a Codex profile called
+/// one, each with the item idle, then naming the default profile and a profile called
 /// Work. Nothing in it comes from this Mac's profiles.
 func writeSampleLabel(to path: String) {
   let made = [defaultProfile, "work"].map { Profile(name: $0, configDir: "", dataDir: "") }
   let items =
-    [menuBarIcon()] + zip(apps, made).map { menuBarFrame(app: $0.0, profile: $0.1, progress: 1) }
+    [menuBarIcon()] + made.map { menuBarFrame(profile: $0, progress: 1) }
   let barHeight: CGFloat = 28
   let padding: CGFloat = 14
   let between: CGFloat = 26
@@ -258,4 +232,60 @@ func writeSampleLabel(to path: String) {
   } catch {
     failToWrite(path, error)
   }
+}
+
+// A Wednesday morning in local time keeps all frames on the same clock, including across midnight.
+private let sampleTime = Calendar(identifier: .gregorian).date(
+  from: DateComponents(year: 2025, month: 12, day: 3, hour: 9, minute: 41))!
+
+/// Fictional data only. Do not enumerate user profiles or launch a CLI for publication assets.
+func sampleSections(at now: Date = Date(), includeLogos: Bool = false) -> [PanelSection] {
+  let flags = CommandLine.arguments
+  if flags.contains("--empty") { return [] }
+  return apps.enumerated().compactMap { index, app in
+    if index == 1 && flags.contains("--single") { return nil }
+    var names = [defaultProfile, "work"]
+    if flags.contains("--single") { names = [defaultProfile] }
+    if flags.contains("--many") { names += ["design", "research", "studio", "a-long-name-for-layout-testing"] }
+    let rows = names.enumerated().map { n, name -> Row in
+      let p = profile(named: name, of: app, in: "~")
+      let work = n == 1
+      var account = Account(email: work ? "alex@studio.example" : "alex@example.com")
+      account.plan = index == 0 ? (work ? "Team" : "Pro") : (work ? "Business" : "Plus")
+      let five = flags.contains("--unknown") ? nil : now.addingTimeInterval(9000)
+      let week = flags.contains("--unknown") ? nil : now.addingTimeInterval(475200)
+      account.usage = [
+        UsageWindow(
+          label: "5h", percent: index == 0 ? (work ? 42 : 8) : (work ? 92 : 18), resetsAt: five, length: 18000),
+        UsageWindow(
+          label: "Week", percent: index == 0 ? (work ? 27 : 23) : (work ? 12 : 61), resetsAt: week, length: 604800),
+      ]
+      if index == 0 && work {
+        account.usage.append(UsageWindow(label: "Week", percent: 51, resetsAt: week, length: 604800, model: "Fable"))
+      }
+      if flags.contains("--renewed") {
+        account.usage[0] = UsageWindow(
+          label: "5h", percent: 3, resetsAt: now.addingTimeInterval(17700), length: 18000)
+      }
+      if flags.contains("--stale") { account.usageAsOf = Date().addingTimeInterval(-7200) }
+      if flags.contains("--no-reading") || flags.contains("--refreshing") { account.usage = [] }
+      if flags.contains("--signed-out") { account = Account() }
+      let running =
+        !flags.contains("--cli")
+        && (flags.contains("--single") || flags.contains("--running") || (index == 0 ? work : !work))
+      return Row(
+        id: rowID(app, p), app: app, profile: p, account: account, running: running,
+        hasDesktopApp: !flags.contains("--cli"))
+    }
+    let icon = includeLogos ? desktopApp(of: app).flatMap { cachedFlatIcon(forFile: $0.path) } : nil
+    return PanelSection(id: app.name, icon: icon, rows: rows)
+  }
+}
+
+private func snapshotSelection(_ rows: [Row]) -> String? {
+  let args = CommandLine.arguments
+  guard let flag = args.firstIndex(of: "--select"), args.count > flag + 1, let n = Int(args[flag + 1]), n > 0,
+    n <= rows.count
+  else { return nil }
+  return rows[n - 1].id
 }

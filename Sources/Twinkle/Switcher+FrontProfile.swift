@@ -18,12 +18,12 @@ extension Switcher {
     return (app, profile)
   }
 
-  /// Unfolds the app's and the profile's name next to the icon while one of its windows is the
+  /// Unfolds the profile name next to the icon while one of its windows is the
   /// front app, and folds it away otherwise or when the settings say not to name that profile.
   func showFrontProfile() {
     let active = frontProfile().flatMap { namedInMenuBar($0.profile) ? $0 : nil }
     // The last profile stays in `front` while it animates away.
-    if let active { front = active }
+    if let active { front = active.profile }
     animateFront(to: active == nil ? 0 : 1)
   }
 
@@ -35,7 +35,7 @@ extension Switcher {
     let draw = { [weak self] in
       guard let self else { return }
       self.statusItem.button?.image = menuBarFrame(
-        app: self.front?.app, profile: self.front?.profile, progress: self.frontProgress)
+        profile: self.front, progress: self.frontProgress)
     }
     guard frontProgress != target, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
       frontProgress = target
