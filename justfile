@@ -76,9 +76,9 @@ demo: build
       "{{ bin }}" --snapshot "$file" --sample --lang en "$@"
       frames+=("$file")
     }
-    snapshot start --front 3
-    snapshot preview --front 3 --select 2
-    snapshot open --front 3 --select 2 --hover-switch
+    snapshot start --front 4
+    snapshot preview --front 4 --select 2
+    snapshot open --front 4 --select 2 --hover-switch
     for frame in {0..24..2}; do
       snapshot "front-$frame" --front 2 --crest "$frame"
     done

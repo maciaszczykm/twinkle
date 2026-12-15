@@ -61,7 +61,7 @@ func runDebugCommands() {
       // --draft [name] shows the new profile form, with that name typed.
       var snapshotDraft: ProfileDraft?
       if let at = CommandLine.arguments.firstIndex(of: "--draft") {
-        snapshotDraft = sample ? ProfileDraft(apps: apps.map(\.name), sample: true) : ProfileDraft()
+        snapshotDraft = sample ? ProfileDraft(apps: profileApps.map(\.name), sample: true) : ProfileDraft()
         if CommandLine.arguments.count > at + 1, !CommandLine.arguments[at + 1].hasPrefix("--") {
           snapshotDraft?.type(CommandLine.arguments[at + 1])
         }
@@ -243,7 +243,15 @@ func sampleSections(at now: Date = Date(), includeLogos: Bool = false) -> [Panel
   let flags = CommandLine.arguments
   if flags.contains("--empty") { return [] }
   return apps.enumerated().compactMap { index, app in
-    if index == 1 && flags.contains("--single") { return nil }
+    if index != 0 && flags.contains("--single") { return nil }
+    let icon = includeLogos ? desktopApp(of: app).flatMap { cachedFlatIcon(forFile: $0.path) } : nil
+    if app.kind == .gemini {
+      guard !flags.contains("--cli"), let p = profiles(of: app, in: "~").first else { return nil }
+      let row = Row(
+        id: rowID(app, p), app: app, profile: p, account: Account(), running: flags.contains("--running"),
+        hasDesktopApp: true)
+      return PanelSection(id: app.name, icon: icon, rows: [row])
+    }
     var names = [defaultProfile, "work"]
     if flags.contains("--single") { names = [defaultProfile] }
     if flags.contains("--many") { names += ["design", "research", "studio", "a-long-name-for-layout-testing"] }
@@ -268,6 +276,9 @@ func sampleSections(at now: Date = Date(), includeLogos: Bool = false) -> [Panel
           label: "5h", percent: 3, resetsAt: now.addingTimeInterval(17700), length: 18000)
       }
       if flags.contains("--stale") { account.usageAsOf = Date().addingTimeInterval(-7200) }
+      if flags.contains("--partial") {
+        if work { account.usage = [] } else { account.usage.removeAll { $0.isWeek == (app.kind == .claude) } }
+      }
       if flags.contains("--no-reading") || flags.contains("--refreshing") { account.usage = [] }
       if flags.contains("--signed-out") { account = Account() }
       let running =
@@ -277,7 +288,6 @@ func sampleSections(at now: Date = Date(), includeLogos: Bool = false) -> [Panel
         id: rowID(app, p), app: app, profile: p, account: account, running: running,
         hasDesktopApp: !flags.contains("--cli"))
     }
-    let icon = includeLogos ? desktopApp(of: app).flatMap { cachedFlatIcon(forFile: $0.path) } : nil
     return PanelSection(id: app.name, icon: icon, rows: rows)
   }
 }

@@ -30,6 +30,20 @@ import Testing
     #expect(parse(arguments) == .help)
   }
 
+  @Test func geminiOpensOnlyTheInstalledDesktopDefault() throws {
+    let app = try #require(apps.first { $0.kind == .gemini })
+    let base = world(claude: ["default", "work"], codex: ["default"])
+    func action(_ args: [String], installed: Bool = true) -> CommandLineAction {
+      let entry = AppProfiles(app: app, profiles: profiles(of: app, in: "/test"), isAvailable: installed)
+      return parseCommandLine(args, world: base + [entry])
+    }
+    #expect(action(["default", "-a", "gemini"]) == .open(app: "Gemini", profile: "default"))
+    #expect(action(["default", "-a", "gemini"], installed: false) == .fail("twinkle: Gemini is not installed."))
+    #expect(action(["work", "-a", "gemini"]) == .fail("twinkle: Gemini has no work profile."))
+    #expect(action(["work", "/bin/gemini"]) == .fail("twinkle: Gemini has no work profile."))
+    #expect(action(["work", "env"]) == parseCommandLine(["work", "env"], world: base))
+  }
+
   @Test func versionFlag() {
     #expect(parse(["--version"]) == .version)
   }

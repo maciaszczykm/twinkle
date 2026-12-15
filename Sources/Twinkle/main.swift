@@ -1,4 +1,5 @@
 // Menu bar switcher for profiles of the Claude and Codex desktop apps: one account per profile.
+// Gemini for Mac opens as installed and manages its own accounts.
 // Previewing a profile leaves its window alone. Open activates or starts it. Profiles can be
 // created and deleted from its panel, and `twinkle <profile> <command>` runs a command as one.
 // A profile is nothing but folders, so the ones on disk are the list:

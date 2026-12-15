@@ -5,6 +5,10 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- Leave missing usage percentages blank for Claude and Codex. A measured zero still appears as 0%.
+- Open, focus, pin or quit Gemini for Mac from its Default entry. The preview shows whether Gemini is running or in front. Twinkle doesn’t read your Google account or usage.
+- Turn on **Show app logos** to see the installed Gemini icon in the profile list and preview.
+
 ## 1.6.0 — 2026-12-15
 
 - Show Control, Option and T as individual keycaps in Settings.

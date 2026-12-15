@@ -43,7 +43,7 @@ extension Switcher {
       ]
       if let selector = selectors[key] { return NSApp.sendAction(selector, to: nil, from: nil) }
     }
-    if command && key == "n" && !sections.isEmpty { toggleDraft(); return true }
+    if command && key == "n" && sections.canCreateProfiles { toggleDraft(); return true }
     if command && key == "," { showSettings(); return true }
     if settingsShown { return false }
     if draft != nil {

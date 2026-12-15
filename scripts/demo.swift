@@ -25,7 +25,7 @@ arrow.addLines(between: [
   CGPoint(x: 11.4, y: -19.4), CGPoint(x: 8, y: -12), CGPoint(x: 14.5, y: -12),
 ])
 arrow.closeSubpath()
-let row = CGPoint(x: 192, y: height - 156)
+let row = CGPoint(x: 192, y: height - 206)
 let button = CGPoint(x: width - 60, y: 101)
 let start = CGPoint(x: 239, y: row.y + 50)
 let out = URL(fileURLWithPath: paths[0]) as CFURL

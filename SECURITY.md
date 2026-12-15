@@ -14,6 +14,9 @@ requests of its own (the `codex` it starts for limits does, unless that is turne
 settings), has no third-party packages, and asks for no special permissions from macOS: its
 keyboard shortcut is a hot key, which needs none. From a sign-in it takes only the email and plan.
 
+For Gemini, Twinkle only uses macOS to find and control the installed desktop app and obtain its icon when requested.
+It reads no Google account data.
+
 ## Attack vectors
 
 | Way in | What could happen | What stands against it |

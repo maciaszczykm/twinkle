@@ -6,13 +6,13 @@ let home = FileManager.default.homeDirectoryForCurrentUser.path
 
 let defaultProfile = "default"  // the app as installed, with its usual folders; cannot be deleted
 
-enum Kind { case claude, codex }
+enum Kind { case claude, codex, gemini }
 
 struct TargetApp {
   let name: String
   let kind: Kind
   let bundleID: String
-  let configEnv: String  // points the app and its command line tool at a profile's config folder
+  let configEnv: String?  // points the app and its command line tool at a profile's config folder
   let dataEnv: String?  // Codex also wants its window data folder in the environment
 
   var configBase: String { configBase(in: home) }
@@ -38,11 +38,15 @@ let apps = [
   TargetApp(
     name: "Codex", kind: .codex, bundleID: "com.openai.codex",
     configEnv: "CODEX_HOME", dataEnv: "CODEX_ELECTRON_USER_DATA_PATH"),
+  TargetApp(name: "Gemini", kind: .gemini, bundleID: "com.google.GeminiMacOS", configEnv: nil, dataEnv: nil),
 ]
+
+let profileApps = apps.filter { $0.configEnv != nil }
 
 /// Where an app's command line tool is, if it is installed. A menu bar app does not get the
 /// shell's PATH, so the usual install folders are checked as well.
 func commandLineTool(of app: TargetApp) -> String? {
+  guard app.configEnv != nil else { return nil }
   let path = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
   let usual = ["/opt/homebrew/bin", "/usr/local/bin", "\(home)/.local/bin", "\(home)/.npm-global/bin", "\(home)/bin"]
   return (path + usual).map { "\($0)/\(app.name.lowercased())" }
@@ -76,6 +80,8 @@ func profiles(of app: TargetApp) -> [Profile] { profiles(of: app, in: home) }
 
 /// The same, read from another home folder; the tests use it.
 func profiles(of app: TargetApp, in home: String) -> [Profile] {
+  // Gemini manages its own sign-in. Never scan its folders or treat CLI data as desktop profiles.
+  guard app.kind != .gemini else { return [Profile(name: defaultProfile, configDir: "", dataDir: "")] }
   var configDirs: [String: String] = [:]
   var dataDirs: [String: String] = [:]
   func scan(_ directory: String, prefix: String, into found: inout [String: String]) {
@@ -119,8 +125,8 @@ func createFolders(of profile: Profile) throws {
 
 /// What a command needs in its environment to use `profile`; nothing for the default.
 func environment(for profile: Profile, of app: TargetApp) -> [String: String] {
-  guard !profile.isDefault else { return [:] }
-  var environment = [app.configEnv: profile.configDir]
+  guard !profile.isDefault, let configEnv = app.configEnv else { return [:] }
+  var environment = [configEnv: profile.configDir]
   if let dataEnv = app.dataEnv { environment[dataEnv] = profile.dataDir }
   return environment
 }
@@ -154,6 +160,7 @@ func arguments(of pid: pid_t) -> [String] {
 /// The running instance of `app` that uses `profile`, if any.
 func runningInstance(of app: TargetApp, profile: Profile) -> NSRunningApplication? {
   NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).first { instance in
+    if app.kind == .gemini { return profile.isDefault }
     let dataDir = arguments(of: instance.processIdentifier)
       .first { $0.hasPrefix(dataDirFlag) }
       .map { String($0.dropFirst(dataDirFlag.count)) }
@@ -174,9 +181,11 @@ func launch(_ app: TargetApp, profile: Profile, completion: @escaping () -> Void
     return completion()
   }
   let configuration = NSWorkspace.OpenConfiguration()
-  configuration.createsNewApplicationInstance = true  // another profile may already be running
-  configuration.environment = environment(for: profile, of: app)
-  if !profile.isDefault { configuration.arguments = [dataDirFlag + profile.dataDir] }
+  if app.kind != .gemini {
+    configuration.createsNewApplicationInstance = true  // another profile may already be running
+    configuration.environment = environment(for: profile, of: app)
+    if !profile.isDefault { configuration.arguments = [dataDirFlag + profile.dataDir] }
+  }
   NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
     if let error { reportLaunchFailure(app, profile, error) }
     completion()

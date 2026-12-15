@@ -62,8 +62,8 @@ let polishText: [String: String] = [
   "Claude Code": "Claude Code",
   "Codex log": "Dziennik Codex",
   "Unknown reset time": "Nieznany termin odnowienia",
-  "Install Claude or Codex, or their command line tools":
-    "Zainstaluj Claude lub Codex albo ich narzędzia terminalowe",
+  "Install Claude, Codex or Gemini for Mac, or the Claude or Codex CLI":
+    "Zainstaluj Claude, Codex lub Gemini na Maca albo narzędzie CLI Claude lub Codex",
   "No apps found": "Brak aplikacji",
   "Open the desktop app to sign in": "Otwórz aplikację, aby się zalogować",
   "No usage data for this profile yet": "Brak danych o użyciu dla tego profilu",
@@ -103,7 +103,7 @@ let polishText: [String: String] = [
   "Always": "Zawsze",
   "Except default": "Poza domyślnym",
   "Never": "Nigdy",
-  "Not affiliated with Anthropic or OpenAI": "Niezwiązany z Anthropic ani OpenAI",
+  "Not affiliated with Anthropic, OpenAI or Google": "Bez powiązań z Anthropic, OpenAI ani Google",
   "Claude and Codex are not installed": "Claude i Codex nie są zainstalowane",
   "Accounts": "Konta",
   "Switch to": "Przełącz na",

@@ -1,4 +1,4 @@
-// The menu bar item names the profile of the Claude or Codex window in front.
+// The menu bar item names the profile of the app window in front.
 
 import AppKit
 
@@ -7,7 +7,7 @@ extension Switcher {
     showFrontProfile()
   }
 
-  /// The profile whose Claude or Codex window is the front app, if one is.
+  /// The profile whose window is the front app, if one is.
   func frontProfile() -> (app: TargetApp, profile: Profile)? {
     guard let frontApp = NSWorkspace.shared.frontmostApplication,
       let app = apps.first(where: { $0.bundleID == frontApp.bundleIdentifier }),

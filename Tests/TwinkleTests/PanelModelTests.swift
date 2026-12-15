@@ -27,7 +27,7 @@ import Testing
     let pinned = ["Codex Work", "Codex Default"]
     #expect(
       listed(sections, starred: pinned).map(\.row.id) == [
-        "Codex Default", "Claude Default", "Codex Work", "Claude Work",
+        "Codex Default", "Claude Default", "Gemini Default", "Codex Work", "Claude Work",
       ])
     #expect(listed(sections, starred: pinned, query: " STUDIO ").map(\.row.id) == ["Codex Work", "Claude Work"])
     #expect(listed(sections, starred: [], query: "no match").isEmpty)

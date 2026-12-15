@@ -13,6 +13,21 @@ import Testing
     body()
   }
 
+  @Test func geminiDoesNotGuessSignInStatus() throws {
+    let row = try #require(sampleSections().first { $0.id == "Gemini" }?.rows.first)
+    inLanguage(polish: true) {
+      #expect(row.who.isEmpty)
+      #expect(row.heading(showLogos: true) == "Domyślny")
+      #expect(tr("Not affiliated with Anthropic, OpenAI or Google") == "Bez powiązań z Anthropic, OpenAI ani Google")
+      #expect(row.heading(showLogos: false) == "Gemini · Domyślny")
+    }
+    inLanguage(polish: false) {
+      #expect(row.who.isEmpty)
+      #expect(row.source == "Gemini")
+      #expect(row.heading(showLogos: true) == "Default")
+    }
+  }
+
   @MainActor @Test func menuBarShowsOnlyTheProfileName() {
     let standard = Profile(name: defaultProfile, configDir: "", dataDir: "")
     let work = Profile(name: "work", configDir: "", dataDir: "")

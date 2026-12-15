@@ -1,6 +1,6 @@
 # Twinkle
 
-A macOS menu bar app that lists Claude and Codex desktop app profiles. See `README.md` for what
+A macOS menu bar app that lists Claude and Codex profiles and opens Gemini for Mac. See `README.md` for what
 it does and where its data comes from.
 
 ## Layout
@@ -132,7 +132,7 @@ Do all of these as part of any change, not as a follow-up:
   The recipe renders with `--sample --lang en`. `--sample` swaps in made-up accounts (emails,
   plans, usage) and a profile called Work, and ignores this Mac's settings, so nothing real is
   published; `--lang en` keeps the picture English on a Mac in another language. It never uses
-  logos: both companies ask that their logos be used only with permission. If a change adds
+  logos of Claude, Codex or Gemini. If a change adds
   something personal to the panel (a name, an organisation, a path), extend `--sample` to replace
   it too.
 - **demo.png:** regenerate it with `just demo` whenever `screenshot.png` would change, then look
@@ -144,7 +144,7 @@ Do all of these as part of any change, not as a follow-up:
   changes, or what its text says is no longer true, then look at the result. GitHub does not read
   it from the repository and has no API for setting it, so when it changes, tell the user to
   upload it again: the repository's Settings, General, Social preview. It keeps the "Not
-  affiliated with Anthropic or OpenAI" line and has no logos of theirs.
+  affiliated with Anthropic, OpenAI or Google" line and has no logos of theirs.
 
 Wherever the app is described to the public (this picture, the GitHub description and topics,
 the README, posts), do not present it as a way to get around usage limits or anything else that

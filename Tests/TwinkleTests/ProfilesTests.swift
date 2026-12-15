@@ -56,6 +56,20 @@ import Testing
     return scratch
   }
 
+  @Test func geminiIgnoresProfileFoldersAndCommandLineTools() throws {
+    let scratch = Scratch()
+    for path in [".gemini-work", "Library/Application Support/Gemini-Client"] {
+      try FileManager.default.createDirectory(atPath: "\(scratch.path)/\(path)", withIntermediateDirectories: true)
+    }
+    let app = try #require(apps.first { $0.kind == .gemini })
+    let found = profiles(of: app, in: scratch.path)
+    #expect(found.map(\.name) == [defaultProfile])
+    #expect(commandLineTool(of: app) == nil)
+    #expect(environment(for: found[0], of: app).isEmpty)
+    #expect(ProfileDraft(apps: ["Gemini"], sample: true).chosen.isEmpty)
+    #expect(!sampleSections().filter { $0.id == "Gemini" }.canCreateProfiles)
+  }
+
   @Test func profilesAreReadFromTheGivenHome() throws {
     let scratch = try makeHome()
     let claude = apps.first { $0.kind == .claude }!
