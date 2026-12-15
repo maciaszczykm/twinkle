@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.6.0 — 2026-12-15
+
 - Show Control, Option and T as individual keycaps in Settings.
 - Preview a profile’s usage in the new Studio panel. Click a row or use the arrow keys to select it, then press Return or click the green status button to open it.
 - See plans beside email addresses, with default profiles first. Pin profiles within their group and search by name, app or email above the preview when there are more than six profiles.
