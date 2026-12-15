@@ -55,13 +55,16 @@ jobs:
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Build the app
+        shell: bash
         run: |
           ./build.sh "$RUNNER_TEMP/out" --universal
           app="$RUNNER_TEMP/out/Twinkle.app"
           codesign --verify --deep --strict "$app"
-          lipo -archs "$app/Contents/MacOS/Twinkle" | tee /dev/stderr | grep -q "x86_64" 
-          lipo -archs "$app/Contents/MacOS/Twinkle" | grep -q "arm64"
-          "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
+          archs=$(lipo -archs "$app/Contents/MacOS/Twinkle")
+          echo "$archs"
+          grep -w x86_64 <<< "$archs" >/dev/null
+          grep -w arm64 <<< "$archs" >/dev/null
+          "$app/Contents/MacOS/Twinkle" shell-init | grep -F _twinkle >/dev/null
 
       # ditto keeps the signature and the app's layout intact, which zip does not promise.
       - name: Zip it
@@ -95,6 +98,7 @@ jobs:
 
       # Install it the way a user would, from the commit about to be pushed, before pushing it.
       - name: Install the cask
+        shell: bash
         run: |
           brew tap maciaszczykm/tap "$GITHUB_WORKSPACE/tap"
           brew install --cask maciaszczykm/tap/twinkle
@@ -102,7 +106,7 @@ jobs:
           [[ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")" == "$VERSION" ]]
           codesign --verify --deep --strict "$app"
           if xattr -p com.apple.quarantine "$app" 2>/dev/null; then echo "Still quarantined"; exit 1; fi
-          twinkle shell-init | grep -q _twinkle
+          twinkle shell-init | grep -F _twinkle >/dev/null
 
       - name: Push the cask
         working-directory: tap

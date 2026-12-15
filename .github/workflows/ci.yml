@@ -48,10 +48,11 @@ jobs:
         run: just build
 
       - name: Check the built app
+        shell: bash
         run: |
           app=.build/app/Twinkle.app
           codesign --verify "$app"
-          "$app/Contents/MacOS/Twinkle" shell-init | grep -q _twinkle
+          "$app/Contents/MacOS/Twinkle" shell-init | grep -F _twinkle >/dev/null
 
   # Every release's notes come from CHANGELOG.md, so a version that was tagged must keep its
   # section there, and no published release may be left without notes.
