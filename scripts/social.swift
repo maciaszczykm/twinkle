@@ -30,7 +30,7 @@ icon.draw(in: NSRect(x: 62, y: 428, width: 150, height: 150))
 text("Twinkle", 96, .bold, .white, x: 76, y: 308)
 text("Claude and Codex profiles", 42, .semibold, .white, x: 80, y: 238)
 text("in your Mac's menu bar", 42, .semibold, .white, x: 80, y: 186)
-text("Work and personal apart, usage in view", 28, .regular, green, x: 80, y: 128)
+text("Check usage and open Gemini for Mac", 28, .regular, green, x: 80, y: 128)
 text("Open source · Not affiliated with Anthropic, OpenAI or Google", 19, .regular, soft, x: 80, y: 52)
 
 let height: CGFloat = 600
