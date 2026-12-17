@@ -52,7 +52,7 @@ final class Switcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
     statusItem.button?.action = #selector(toggle)
     statusItem.button?.sendAction(on: [.leftMouseDown])
 
-    // Name the profile of the app window in front, next to the icon.
+    // Name the profile of the Claude or Codex window in front, next to the icon.
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(frontAppChanged), name: NSWorkspace.didActivateApplicationNotification, object: nil)
     showFrontProfile()

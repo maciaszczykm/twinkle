@@ -5,10 +5,7 @@ import SwiftUI
 
 extension Row {
   /// The account's email, or whether it is signed in when no email is known.
-  var who: String {
-    if app.kind == .gemini { return "" }
-    return account.email ?? tr(account.signedIn ? "Signed in" : "Not signed in")
-  }
+  var who: String { account.email ?? tr(account.signedIn ? "Signed in" : "Not signed in") }
 
   var plan: String? {
     guard let name = account.plan?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
@@ -52,7 +49,6 @@ extension Row {
     return tr(front ? "Frontmost" : running ? "Running" : "Closed")
   }
   var source: String {
-    if app.kind == .gemini { return app.name }
     if app.kind == .claude { return account.usage.contains { $0.resetsAt != nil } ? "Claude · Claude Code" : "Claude" }
     return account.usageAsOf != nil && liveCodexUsage[profile.configDir] == nil ? tr("Codex log") : "Codex"
   }
@@ -213,14 +209,12 @@ struct ProfileCard: View {
         VStack(alignment: .leading, spacing: 0) {
           Text(row.heading(showLogos: icon != nil)).font(.system(size: 16, weight: .semibold)).tracking(-0.3)
             .lineLimit(1).truncationMode(.middle).frame(height: 20).help(row.details)
-          if row.app.kind != .gemini {
-            HStack(spacing: 3) {
-              Text(row.who).allowsTightening(true).minimumScaleFactor(0.92).truncationMode(.middle)
-              if let plan = row.plan { Text("· \(plan)").layoutPriority(1) }
-            }
-            .font(.system(size: 12)).foregroundStyle(colors.muted).lineLimit(1).frame(height: 18)
-            .help(row.details + " · " + row.source)
+          HStack(spacing: 3) {
+            Text(row.who).allowsTightening(true).minimumScaleFactor(0.92).truncationMode(.middle)
+            if let plan = row.plan { Text("· \(plan)").layoutPriority(1) }
           }
+          .font(.system(size: 12)).foregroundStyle(colors.muted).lineLimit(1).frame(height: 18)
+          .help(row.details + " · " + row.source)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if row.hasDesktopApp {
@@ -232,21 +226,18 @@ struct ProfileCard: View {
           Text(tr("CLI only")).font(.system(size: 11.5, weight: .medium)).foregroundStyle(colors.muted).fixedSize()
         }
       }
-      .frame(height: row.app.kind == .gemini ? 38 + readingHeight + (reserveTimestamp ? 20 : 0) : nil)
-      if row.app.kind != .gemini {
-        if row.account.usage.count > slots {
-          ScrollView { readings }.frame(height: readingHeight).id(row.id)
-        } else {
-          readings.frame(height: readingHeight)
-        }
-        Group {
-          if let stale = row.stale {
-            Label(stale, systemImage: "clock").font(.system(size: 11.5)).foregroundStyle(colors.muted).padding(.top, 6)
-          } else if reserveTimestamp {
-            Color.clear.frame(height: 20)
-          }
-        }.frame(height: reserveTimestamp ? 20 : nil)
+      if row.account.usage.count > slots {
+        ScrollView { readings }.frame(height: readingHeight).id(row.id)
+      } else {
+        readings.frame(height: readingHeight)
       }
+      Group {
+        if let stale = row.stale {
+          Label(stale, systemImage: "clock").font(.system(size: 11.5)).foregroundStyle(colors.muted).padding(.top, 6)
+        } else if reserveTimestamp {
+          Color.clear.frame(height: 20)
+        }
+      }.frame(height: reserveTimestamp ? 20 : nil)
     }.padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 11)
       .background {
         ZStack(alignment: .top) {
@@ -317,14 +308,12 @@ struct RowView: View {
               if favourite { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(Palette.green) }
               if row.stale != nil { Image(systemName: "clock").font(.system(size: 10)) }
             }
-            if row.app.kind != .gemini {
-              HStack(spacing: 3) {
-                Text(row.hasDesktopApp ? row.who : tr("CLI only")).truncationMode(.middle)
-                if let plan = row.plan {
-                  Text("· \(plan)").layoutPriority(1)
-                }
-              }.font(.system(size: 11.5)).foregroundStyle(Palette.muted)
-            }
+            HStack(spacing: 3) {
+              Text(row.hasDesktopApp ? row.who : tr("CLI only")).truncationMode(.middle)
+              if let plan = row.plan {
+                Text("· \(plan)").layoutPriority(1)
+              }
+            }.font(.system(size: 11.5)).foregroundStyle(Palette.muted)
           }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }.padding(.leading, 7).frame(height: 47).contentShape(Rectangle())
       }.buttonStyle(.plain).help(row.details)
@@ -386,7 +375,7 @@ struct ProfileSwitch: View {
 
   var body: some View {
     let name = row.status(front: front)
-    let action = tr(row.app.kind == .gemini || row.account.signedIn ? "Open" : "Sign in")
+    let action = tr(row.account.signedIn ? "Open" : "Sign in")
     let reveal = hovered || focused || (stillPanel && CommandLine.arguments.contains("--hover-switch"))
     let shift: CGFloat = panelMoves && !reduce ? 3 : 0
     Button(action: open) {

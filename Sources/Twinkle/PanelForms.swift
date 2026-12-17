@@ -123,7 +123,7 @@ struct SettingsView: View {
       Text(tr(settings.askCodex ? "Codex contacts OpenAI for each profile" : "Only local Codex logs are used"))
         .font(.system(size: 12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
       Text(
-        ["Twinkle", appVersion(), "·", tr("Not affiliated with Anthropic, OpenAI or Google")].compactMap { $0 }.joined(
+        ["Twinkle", appVersion(), "·", tr("Not affiliated with Anthropic or OpenAI")].compactMap { $0 }.joined(
           separator: " ")
       )
       .font(.system(size: 11.5)).foregroundStyle(Palette.muted).padding(.top, 14).fixedSize(
