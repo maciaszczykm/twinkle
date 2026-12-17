@@ -13,18 +13,12 @@ import Testing
     body()
   }
 
-  @Test func geminiDoesNotGuessSignInStatus() throws {
-    let row = try #require(sampleSections().first { $0.id == "Gemini" }?.rows.first)
+  @Test func emptyPanelAndSettingsNameBothProviders() {
     inLanguage(polish: true) {
-      #expect(row.who.isEmpty)
-      #expect(row.heading(showLogos: true) == "Domyślny")
-      #expect(tr("Not affiliated with Anthropic, OpenAI or Google") == "Bez powiązań z Anthropic, OpenAI ani Google")
-      #expect(row.heading(showLogos: false) == "Gemini · Domyślny")
-    }
-    inLanguage(polish: false) {
-      #expect(row.who.isEmpty)
-      #expect(row.source == "Gemini")
-      #expect(row.heading(showLogos: true) == "Default")
+      #expect(
+        tr("Install Claude or Codex, or their command line tools")
+          == "Zainstaluj Claude lub Codex albo ich narzędzia terminalowe")
+      #expect(tr("Not affiliated with Anthropic or OpenAI") == "Niezwiązany z Anthropic ani OpenAI")
     }
   }
 

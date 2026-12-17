@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+- Remove Gemini for Mac from the panel, menu bar and command line. Gemini manages its own accounts.
+
 ## 1.7.0 — 2026-12-15
 
 - Leave missing usage percentages blank for Claude and Codex. A measured zero still appears as 0%.

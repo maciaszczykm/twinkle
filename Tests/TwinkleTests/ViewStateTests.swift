@@ -154,7 +154,7 @@ private struct Probe: View {
   @MainActor @Test func previewFrameIsIndependentOfReadings() throws {
     let app = Switcher()
     let sample = try #require(sampleSections().first?.rows.last)
-    var profiles = (0...5).map { count in
+    let profiles = (0...5).map { count in
       var account = count == 0 ? Account() : sample.account
       account.usage = Array(repeating: sample.account.usage[0], count: count)
       if count == 1 { account.usageAsOf = Date().addingTimeInterval(-3600) }
@@ -162,7 +162,6 @@ private struct Probe: View {
         id: "sample-\(count)", app: sample.app, profile: sample.profile, account: account,
         running: false, hasDesktopApp: count != 1)
     }
-    profiles.append(try #require(sampleSections().first { $0.id == "Gemini" }?.rows.first))
     app.sections = [PanelSection(id: "test", icon: nil, rows: profiles)]
     app.selected = profiles[0].id
     let host = app.makeHostingView()
@@ -269,7 +268,7 @@ private struct Probe: View {
     app.filter("nothing here")
     #expect(app.rows.isEmpty && app.selected == nil)
     app.filter("")
-    #expect(app.rows.count == 5)
+    #expect(app.rows.count == 4)
     #expect(app.frontRow == "Claude Work")
   }
 }

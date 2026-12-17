@@ -1,7 +1,6 @@
 // The `twinkle` command:
 //   twinkle <profile> <command> [<argument>...]   run a command as a profile, such as: twinkle work claude
 //   twinkle <profile> -a claude|codex             bring the profile's desktop app to the front, or start it
-//   twinkle default -a gemini                     open or focus Gemini for Mac
 //   twinkle profiles                              list the profiles
 //   twinkle shell-init                            zsh completion, for eval "$(twinkle shell-init)" in zshrc
 //   twinkle --help | -h | --version               the usage, or the version
@@ -9,7 +8,7 @@
 
 import AppKit
 
-let appNames = profileApps.map { $0.name.lowercased() }
+let appNames = apps.map { $0.name.lowercased() }
 
 /// Completion for zsh: profiles first, then `-a` with an app, or any command with its own completion.
 let shellInit = """
@@ -17,10 +16,7 @@ let shellInit = """
     if (( CURRENT == 2 )); then
       compadd ${(f)"$(command twinkle profiles)"}
     elif [[ $words[3] == -a ]]; then
-      if (( CURRENT == 4 )); then
-        compadd \(appNames.joined(separator: " "))
-        if [[ $words[2] == default ]]; then compadd gemini; fi
-      fi
+      (( CURRENT == 4 )) && compadd \(appNames.joined(separator: " "))
     else
       (( CURRENT == 3 )) && compadd -- -a
       shift 2 words
@@ -59,14 +55,13 @@ let usageText = """
   Usage:
     twinkle <profile> <command> [<argument>...]   run a command as a profile, such as: twinkle work claude
     twinkle <profile> -a \(appNames.joined(separator: "|"))             bring the profile's desktop app to the front, or start it
-    twinkle default -a gemini                     open or focus Gemini for Mac
     twinkle profiles                              list the profiles
     twinkle shell-init                            zsh completion, for eval "$(twinkle shell-init)" in zshrc
     twinkle --help | -h | --version               this text, or the version
   """
 
 let shortUsage =
-  "Usage: twinkle <profile> <command> [<argument>...] | twinkle <profile> -a \(appNames.joined(separator: "|")) | twinkle default -a gemini"
+  "Usage: twinkle <profile> <command> [<argument>...] | twinkle <profile> -a \(appNames.joined(separator: "|"))"
 
 /// Works out what `arguments` (without the program's name) ask for, touching nothing: the world
 /// comes in as `world`, so tests need no profile folders.
@@ -99,7 +94,6 @@ func parseCommandLine(_ arguments: [String], world: [AppProfiles]) -> CommandLin
     else {
       return .fail(shortUsage)
     }
-    if entry.app.kind == .gemini && !entry.isAvailable { return .fail("twinkle: Gemini is not installed.") }
     guard entry.profiles.contains(where: { $0.name == name }) else {
       return .fail("twinkle: \(entry.app.name) has no \(name) profile.")
     }
@@ -122,11 +116,10 @@ func parseCommandLine(_ arguments: [String], world: [AppProfiles]) -> CommandLin
   var set: [String: String] = [:]
   var unset: [String] = []
   for entry in world {
-    guard let configEnv = entry.app.configEnv else { continue }
     if let profile = entry.profiles.first(where: { $0.name == name }), !profile.isDefault {
-      set[configEnv] = profile.configDir
+      set[entry.app.configEnv] = profile.configDir
     } else {
-      unset.append(configEnv)
+      unset.append(entry.app.configEnv)
     }
   }
   return .run(command: command, set: set, unset: unset)

@@ -1,6 +1,6 @@
 # Twinkle
 
-A macOS menu bar app that lists Claude and Codex profiles and opens Gemini for Mac. See `README.md` for what
+A macOS menu bar app that lists Claude and Codex profiles. See `README.md` for what
 it does and where its data comes from.
 
 ## Layout
@@ -132,7 +132,7 @@ Do all of these as part of any change, not as a follow-up:
   The recipe renders with `--sample --lang en`. `--sample` swaps in made-up accounts (emails,
   plans, usage) and a profile called Work, and ignores this Mac's settings, so nothing real is
   published; `--lang en` keeps the picture English on a Mac in another language. It never uses
-  logos of Claude, Codex or Gemini. If a change adds
+  logos of Claude or Codex. If a change adds
   something personal to the panel (a name, an organisation, a path), extend `--sample` to replace
   it too.
 - **demo.png:** regenerate it with `just demo` whenever `screenshot.png` would change, then look

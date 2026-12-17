@@ -72,8 +72,7 @@ struct PanelView: View {
         PulseMark().padding(.leading, 8)
         Text("Twinkle").font(.system(size: 16, weight: .semibold)).tracking(-0.45).padding(.leading, 4)
         Spacer()
-        IconButton(symbol: "plus", help: tr("New Profile (⌘N)"), action: actions.newProfile).disabled(
-          !sections.canCreateProfiles)
+        IconButton(symbol: "plus", help: tr("New Profile (⌘N)"), action: actions.newProfile).disabled(sections.isEmpty)
         IconButton(symbol: "gearshape", help: tr("Settings (⌘,)"), action: actions.showSettings)
         if query.isEmpty && entries.count == 1 {
           MoreButton(help: tr("More"), target: .header, active: menuTarget == .header, actions: actions)
@@ -137,7 +136,7 @@ struct PanelView: View {
       VStack(spacing: 8) {
         Image(systemName: "macwindow").font(.title2)
         Text(tr("No apps found")).fontWeight(.semibold)
-        Text(tr("Install Claude, Codex or Gemini for Mac, or the Claude or Codex CLI")).foregroundStyle(Palette.muted)
+        Text(tr("Install Claude or Codex, or their command line tools")).foregroundStyle(Palette.muted)
       }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(25)
     } else {
       if count > 6 || !query.isEmpty {

@@ -3,7 +3,7 @@
 import AppKit
 import ServiceManagement
 
-/// Whether the panel shows installed apps by their icons or by their names. Names are the
+/// Whether the panel shows Claude and Codex by their logos or by their names. Names are the
 /// default: the logos are trademarks, shown only if the user asks. The menu bar shows only profile names.
 let showLogosKey = "ShowAppLogos"
 
@@ -71,10 +71,6 @@ struct PanelSection: Identifiable {
   let rows: [Row]
 }
 
-extension Array where Element == PanelSection {
-  var canCreateProfiles: Bool { contains { $0.rows.first?.app.configEnv != nil } }
-}
-
 /// An app's icon drawn into a plain bitmap. The system's layered icon washes out the colours of
 /// everything rendered next to it.
 func flatIcon(forFile path: String) -> NSImage? {
@@ -122,7 +118,6 @@ func loadSections() -> [PanelSection] {
               configFile: profile.isDefault ? "\(home)/.claude.json" : "\(profile.configDir)/.claude.json",
               dataDir: profile.dataDir)
           case .codex: codexAccount(home: profile.configDir)
-          case .gemini: Account()
           }
         return Row(
           id: rowID(app, profile), app: app, profile: profile, account: account,
@@ -200,11 +195,11 @@ func usageColumns(_ rows: [Row]) -> UsageColumns {
 /// A profile being created in the panel: the name typed so far and the apps it is for.
 struct ProfileDraft {
   var name = ""
-  var apps: [String] = profileApps.filter(isAvailable).map(\.name)  // by name
+  var apps: [String] = Twinkle.apps.filter(isAvailable).map(\.name)  // by name
   var failure: String? = nil  // why creating it went wrong
 
   var sample = false
-  var available: [TargetApp] { sample ? profileApps : profileApps.filter(isAvailable) }
+  var available: [TargetApp] { sample ? Twinkle.apps : Twinkle.apps.filter(isAvailable) }
   var title: String { name.capitalized }
   var chosen: [TargetApp] { available.filter { apps.contains($0.name) } }
 
