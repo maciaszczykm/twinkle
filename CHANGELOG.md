@@ -5,6 +5,8 @@ released are listed under Unreleased.
 
 ## Unreleased
 
+## 1.8.0 — 2026-12-17
+
 - Remove Gemini for Mac from the panel, menu bar and command line. Gemini manages its own accounts.
 
 ## 1.7.0 — 2026-12-15
