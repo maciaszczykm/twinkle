@@ -113,13 +113,8 @@ import Testing
 
 @Suite struct SettingsTests {
   @Test func settingsAreCarriedOverOnceAndNeverOverALaterChoice() {
-    let name = "twinkle-tests-" + UUID().uuidString
-    let former = "twinkle-tests-former-" + UUID().uuidString
-    let made = UserDefaults(suiteName: name)!
-    defer {
-      made.removePersistentDomain(forName: name)
-      made.removePersistentDomain(forName: former)
-    }
+    let former = "former"
+    let made = TestDefaults()
     made.setPersistentDomain(["Favourites": ["Claude Work"], "Language": "pl"], forName: former)
     made.set("en", forKey: "Language")  // chosen since
 
@@ -134,13 +129,8 @@ import Testing
   }
 
   @Test func theCommandLineCarriesNothingOver() {
-    let name = "twinkle-tests-" + UUID().uuidString
-    let former = "twinkle-tests-former-" + UUID().uuidString
-    let made = UserDefaults(suiteName: name)!
-    defer {
-      made.removePersistentDomain(forName: name)
-      made.removePersistentDomain(forName: former)
-    }
+    let former = "former"
+    let made = TestDefaults()
     made.setPersistentDomain(["Language": "pl"], forName: former)
     carryOverSettings(into: made, identifier: nil, from: former)
     #expect(made.string(forKey: "Language") == nil)
