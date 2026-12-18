@@ -94,10 +94,8 @@ private struct Probe: View {
     panel.orderOut(nil)
   }
 
-  @MainActor @Test func themeAppliesImmediatelyAndPersists() throws {
-    let suite = "TwinkleTests." + UUID().uuidString
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
+  @MainActor @Test func themeAppliesImmediatelyAndPersists() {
+    let defaults = TestDefaults()
     let app = Switcher()
     let panel = PanelWindow(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

@@ -1,5 +1,19 @@
 import Foundation
 
+/// Removing a defaults domain can leave an empty plist in the user's Library.
+final class TestDefaults: UserDefaults {
+  private var values: [String: Any] = [:]
+  private var domains: [String: [String: Any]] = [:]
+
+  override func object(forKey key: String) -> Any? { values[key] }
+  override func set(_ value: Any?, forKey key: String) { values[key] = value }
+  override func set(_ value: Bool, forKey key: String) { values[key] = value }
+  override func removeObject(forKey key: String) { values[key] = nil }
+
+  override func persistentDomain(forName name: String) -> [String: Any]? { domains[name] }
+  override func setPersistentDomain(_ domain: [String: Any], forName name: String) { domains[name] = domain }
+}
+
 /// A folder of its own for one test, removed when the test lets go of it.
 final class Scratch {
   let path: String
